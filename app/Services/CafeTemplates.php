@@ -12,11 +12,11 @@ use App\Models\Recipe;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Template usaha untuk cafe baru: kategori, menu, opsi, bahan, dan resep contoh.
  * Semua data contoh bertanda is_sample, jadi bisa dihapus sekaligus tanpa menyentuh data asli.
+ * Tanda dilepas otomatis begitu pemilik mengubah item (lihat BelongsToCafe, Option, dan Recipe).
  */
 class CafeTemplates
 {
@@ -116,14 +116,17 @@ class CafeTemplates
                 'is_sample' => true,
             ]);
 
-            foreach ($options as $i => [$optionName, $price, $effects]) {
-                Option::create([
-                    'option_group_id' => $group->id,
-                    'name' => $optionName,
-                    'extra_price' => $price,
-                    'sort_order' => $i,
-                ] + $effects);
-            }
+            // Tanpa event model, supaya pembuatan pilihan tidak melepas tanda contoh grupnya
+            Option::withoutEvents(function () use ($group, $options) {
+                foreach ($options as $i => [$optionName, $price, $effects]) {
+                    Option::create([
+                        'option_group_id' => $group->id,
+                        'name' => $optionName,
+                        'extra_price' => $price,
+                        'sort_order' => $i,
+                    ] + $effects);
+                }
+            });
 
             $groups[$name] = $group->id;
         }
@@ -172,13 +175,16 @@ class CafeTemplates
 
             self::attachSamplePhoto($product);
 
-            foreach ($recipe as $ingredientName => $quantity) {
-                Recipe::create([
-                    'product_id' => $product->id,
-                    'ingredient_id' => $ing[$ingredientName],
-                    'quantity' => $quantity,
-                ]);
-            }
+            // Tanpa event model, supaya pembuatan resep tidak melepas tanda contoh menunya
+            Recipe::withoutEvents(function () use ($product, $recipe, $ing) {
+                foreach ($recipe as $ingredientName => $quantity) {
+                    Recipe::create([
+                        'product_id' => $product->id,
+                        'ingredient_id' => $ing[$ingredientName],
+                        'quantity' => $quantity,
+                    ]);
+                }
+            });
         }
     }
 
@@ -201,81 +207,134 @@ class CafeTemplates
         }
     }
 
+    /**
+     * Jumlah data contoh yang masih ada, per jenis.
+     *
+     * @return array{menu: int, kategori: int, opsi: int, bahan: int}
+     */
+    public static function sampleBreakdown(int $cafeId): array
+    {
+        return [
+            'menu' => Product::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->whereNull('deleted_at')->count(),
+            'kategori' => Category::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->count(),
+            'opsi' => OptionGroup::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->count(),
+            'bahan' => Ingredient::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->whereNull('deleted_at')->count(),
+        ];
+    }
+
     /** Jumlah data contoh yang masih ada. */
     public static function sampleCount(int $cafeId): int
     {
-        return Product::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->count()
-            + Category::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->count()
-            + OptionGroup::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->count()
-            + Ingredient::withoutGlobalScopes()->where('cafe_id', $cafeId)->where('is_sample', true)->whereNull('deleted_at')->count();
+        return array_sum(self::sampleBreakdown($cafeId));
     }
 
     /**
-     * Hapus semua data contoh. Kategori, grup opsi, dan bahan contoh yang sudah dipakai
-     * data asli (misalnya menu buatan sendiri) dibiarkan supaya data asli tidak rusak.
-     * Transaksi lama tidak terpengaruh: struk menyimpan nama dan harga sendiri.
+     * Hapus semua data contoh yang belum pernah diubah pemilik.
+     *
+     * - Menu contoh dihapus lunak (soft delete), jadi masih bisa dipulihkan lewat database.
+     * - Kategori, grup opsi, dan bahan yang masih dipakai data milik pemilik (menu, resep, atau
+     *   pilihan opsi) dibiarkan, dan tanda contohnya dilepas.
+     * - Transaksi lama tidak terpengaruh: struk menyimpan nama dan harga sendiri, dan HPP dihitung
+     *   dari buku besar stok.
+     *
+     * @return array{menu: int, kategori: int, opsi: int, bahan: int, dipertahankan: int}
      */
-    public static function removeSamples(int $cafeId): void
+    public static function removeSamples(int $cafeId): array
     {
-        DB::transaction(function () use ($cafeId) {
-            $productIds = Product::withoutGlobalScopes()
+        return DB::transaction(function () use ($cafeId) {
+            $result = ['menu' => 0, 'kategori' => 0, 'opsi' => 0, 'bahan' => 0, 'dipertahankan' => 0];
+
+            // 1) Menu contoh yang belum diubah (resep, foto, dan hubungan opsinya dibiarkan agar bisa dipulihkan)
+            $products = Product::withoutGlobalScopes()
                 ->where('cafe_id', $cafeId)
                 ->where('is_sample', true)
-                ->pluck('id')
-                ->all();
+                ->whereNull('deleted_at')
+                ->get();
 
-            if ($productIds) {
-                // Hapus foto (file + baris media) lebih dulu supaya tidak jadi sampah di storage
-                Media::query()
-                    ->where('model_type', (new Product)->getMorphClass())
-                    ->whereIn('model_id', $productIds)
-                    ->get()
-                    ->each
-                    ->delete();
-
-                DB::table('recipes')->whereIn('product_id', $productIds)->delete();
-                DB::table('option_group_product')->whereIn('product_id', $productIds)->delete();
-                DB::table('products')->whereIn('id', $productIds)->delete();
+            foreach ($products as $product) {
+                $product->delete();
+                $result['menu']++;
             }
 
+            // 2) Kategori contoh yang tidak dipakai menu lain
             $usedCategories = Product::withoutGlobalScopes()
                 ->where('cafe_id', $cafeId)
+                ->whereNull('deleted_at')
                 ->whereNotNull('category_id')
                 ->pluck('category_id')
                 ->all();
 
-            Category::withoutGlobalScopes()
+            $result['kategori'] = Category::withoutGlobalScopes()
                 ->where('cafe_id', $cafeId)
                 ->where('is_sample', true)
                 ->whereNotIn('id', $usedCategories)
                 ->delete();
 
+            // 3) Grup opsi contoh yang tidak dipakai menu lain (pilihannya ikut terhapus)
             $usedGroups = DB::table('option_group_product as ogp')
                 ->join('products as p', 'p.id', '=', 'ogp.product_id')
                 ->where('p.cafe_id', $cafeId)
+                ->whereNull('p.deleted_at')
                 ->pluck('ogp.option_group_id')
                 ->all();
 
-            OptionGroup::withoutGlobalScopes()
+            $result['opsi'] = OptionGroup::withoutGlobalScopes()
                 ->where('cafe_id', $cafeId)
                 ->where('is_sample', true)
                 ->whereNotIn('id', $usedGroups)
                 ->delete();
 
-            $usedIngredients = DB::table('recipes as r')
+            // 4) Bahan contoh yang tidak dipakai resep menu lain maupun pilihan opsi yang tersisa
+            $usedByRecipes = DB::table('recipes as r')
                 ->join('products as p', 'p.id', '=', 'r.product_id')
                 ->where('p.cafe_id', $cafeId)
+                ->whereNull('p.deleted_at')
                 ->pluck('r.ingredient_id')
+                ->map(fn ($id) => (int) $id)
                 ->all();
 
-            // Bahan dihapus lunak (soft delete), jadi riwayat stoknya tetap utuh
-            Ingredient::withoutGlobalScopes()
+            $remainingGroupIds = OptionGroup::withoutGlobalScopes()
+                ->where('cafe_id', $cafeId)
+                ->pluck('id')
+                ->all();
+
+            $usedByOptions = Option::query()
+                ->whereIn('option_group_id', $remainingGroupIds)
+                ->get(['id', 'extra_ingredients'])
+                ->flatMap(fn (Option $option) => $option->extra_ingredients ?? [])
+                ->pluck('ingredient_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $ingredients = Ingredient::withoutGlobalScopes()
                 ->where('cafe_id', $cafeId)
                 ->where('is_sample', true)
-                ->whereNotIn('id', $usedIngredients)
-                ->get()
-                ->each
-                ->delete();
+                ->whereNull('deleted_at')
+                ->whereNotIn('id', array_merge($usedByRecipes, $usedByOptions))
+                ->get();
+
+            // Bahan dihapus lunak (soft delete), jadi riwayat stoknya tetap utuh
+            foreach ($ingredients as $ingredient) {
+                $ingredient->delete();
+                $result['bahan']++;
+            }
+
+            // 5) Yang tersisa karena dipakai data pemilik: lepas tanda contohnya
+            $kept = Category::withoutGlobalScopes()
+                ->where('cafe_id', $cafeId)->where('is_sample', true)
+                ->update(['is_sample' => false]);
+
+            $kept += OptionGroup::withoutGlobalScopes()
+                ->where('cafe_id', $cafeId)->where('is_sample', true)
+                ->update(['is_sample' => false]);
+
+            $kept += Ingredient::withoutGlobalScopes()
+                ->where('cafe_id', $cafeId)->where('is_sample', true)->whereNull('deleted_at')
+                ->update(['is_sample' => false]);
+
+            $result['dipertahankan'] = $kept;
+
+            return $result;
         });
     }
 }

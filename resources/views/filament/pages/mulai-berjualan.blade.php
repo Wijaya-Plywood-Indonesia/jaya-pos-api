@@ -3,6 +3,7 @@
         $steps = $this->steps();
         $left = count(array_filter($steps, fn ($s) => ! $s['done']));
         $samples = $this->sampleCount();
+        $breakdown = $this->sampleBreakdown();
     @endphp
 
     <style>
@@ -59,11 +60,13 @@
         <div class="mb-card">
             <h3>Data contoh</h3>
             <p style="font-size:13.5px; opacity:.8; margin:0 0 12px">
-                Ada {{ $samples }} data contoh dari template (menu, kategori, opsi, dan bahan). Berguna untuk mencoba, tapi bisa dihapus sekali klik kalau kamu mau mulai bersih. Data yang kamu buat sendiri tidak ikut terhapus.
+                Ada {{ $breakdown['menu'] }} menu, {{ $breakdown['kategori'] }} kategori, {{ $breakdown['opsi'] }} grup opsi,
+                dan {{ $breakdown['bahan'] }} bahan contoh dari template. Berguna untuk mencoba, tapi bisa dihapus sekali klik
+                kalau kamu mau mulai bersih. Item yang sudah kamu ubah otomatis dianggap milikmu dan tidak ikut terhapus.
             </p>
             <button type="button" class="mb-del"
                     wire:click="deleteSamples"
-                    wire:confirm="Hapus semua menu, kategori, opsi, dan bahan contoh? Data yang kamu buat sendiri tidak ikut terhapus.">
+                    wire:confirm="Hapus {{ $breakdown['menu'] }} menu, {{ $breakdown['kategori'] }} kategori, {{ $breakdown['opsi'] }} grup opsi, dan {{ $breakdown['bahan'] }} bahan contoh? Item yang sudah kamu ubah tidak ikut terhapus.">
                 Hapus semua data contoh
             </button>
         </div>

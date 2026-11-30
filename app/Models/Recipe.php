@@ -16,6 +16,20 @@ class Recipe extends Model
         'quantity' => 'float',
     ];
 
+    protected static function booted(): void
+    {
+        // Resep diubah, ditambah, atau dihapus pemilik: menunya bukan data contoh lagi
+        $release = function (Recipe $recipe) {
+            Product::withoutGlobalScopes()
+                ->whereKey($recipe->product_id)
+                ->where('is_sample', true)
+                ->update(['is_sample' => false]);
+        };
+
+        static::saved($release);
+        static::deleted($release);
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

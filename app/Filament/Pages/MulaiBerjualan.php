@@ -71,10 +71,8 @@ class MulaiBerjualan extends Page
         $cafeId = (int) auth()->user()->cafe_id;
         $cafe = Cafe::find($cafeId);
 
-        // "Pernah menyimpan Pengaturan Cafe": cafe diperbarui setelah dibuat
-        $settingsDone = $cafe !== null
-            && $cafe->updated_at !== null
-            && $cafe->updated_at->gt($cafe->created_at->copy()->addMinutes(2));
+        // Selesai setelah owner menekan Simpan di Pengaturan Cafe (kolom settings_confirmed_at)
+        $settingsDone = $cafe !== null && $cafe->settings_confirmed_at !== null;
 
         $menuDone = Product::withoutGlobalScopes()
             ->where('cafe_id', $cafeId)
@@ -82,7 +80,10 @@ class MulaiBerjualan extends Page
             ->whereNull('deleted_at')
             ->exists();
 
-        $cashierDone = User::where('cafe_id', $cafeId)->role('cashier')->exists();
+        // whereHas, bukan ->role('cashier'): scope role() melempar RoleDoesNotExist bila role belum ada
+        $cashierDone = User::where('cafe_id', $cafeId)
+            ->whereHas('roles', fn ($q) => $q->where('name', 'cashier'))
+            ->exists();
 
         // Tablet yang sudah pernah masuk punya token akses
         $tabletDone = DB::table('personal_access_tokens')
@@ -152,13 +153,26 @@ class MulaiBerjualan extends Page
         return CafeTemplates::sampleCount((int) auth()->user()->cafe_id);
     }
 
+    /** @return array{menu: int, kategori: int, opsi: int, bahan: int} */
+    public function sampleBreakdown(): array
+    {
+        return CafeTemplates::sampleBreakdown((int) auth()->user()->cafe_id);
+    }
+
     public function deleteSamples(): void
     {
-        CafeTemplates::removeSamples((int) auth()->user()->cafe_id);
+        $result = CafeTemplates::removeSamples((int) auth()->user()->cafe_id);
+
+        $body = "{$result['menu']} menu, {$result['kategori']} kategori, {$result['opsi']} grup opsi, "
+            . "dan {$result['bahan']} bahan contoh dihapus.";
+
+        if ($result['dipertahankan'] > 0) {
+            $body .= " {$result['dipertahankan']} item tetap ada karena sudah dipakai data milikmu.";
+        }
 
         Notification::make()
             ->title('Data contoh dihapus')
-            ->body('Menu, kategori, opsi, dan bahan contoh sudah dibersihkan. Data yang kamu buat sendiri tidak berubah.')
+            ->body($body)
             ->success()
             ->send();
     }

@@ -28,6 +28,26 @@ trait BelongsToCafe
                 $model->cafe_id = $user->cafe_id;
             }
         });
+
+        // Data contoh (is_sample) yang diubah pemilik tidak lagi dianggap contoh, supaya
+        // "Hapus semua data contoh" tidak menghapus pekerjaan pemilik. Perubahan stok
+        // dan stempel waktu tidak dihitung sebagai ubahan pemilik.
+        static::updating(function ($model) {
+            $attributes = $model->getAttributes();
+
+            if (! array_key_exists('is_sample', $attributes) || ! $attributes['is_sample']) {
+                return;
+            }
+
+            $changed = array_diff(
+                array_keys($model->getDirty()),
+                ['is_sample', 'current_stock', 'updated_at', 'deleted_at']
+            );
+
+            if ($changed !== []) {
+                $model->setAttribute('is_sample', false);
+            }
+        });
     }
 
     public function cafe(): BelongsTo

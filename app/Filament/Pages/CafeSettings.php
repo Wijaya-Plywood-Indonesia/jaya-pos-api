@@ -100,7 +100,8 @@ class CafeSettings extends Page
     {
         $state = $this->form->getState();
 
-        $this->cafe()->update(Arr::only($state, self::FIELDS));
+        // settings_confirmed_at menandai bahwa owner sudah menekan Simpan (untuk daftar langkah awal)
+        $this->cafe()->update(Arr::only($state, self::FIELDS) + ['settings_confirmed_at' => now()]);
 
         Notification::make()->title('Pengaturan disimpan')->success()->send();
     }

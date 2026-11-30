@@ -14,6 +14,7 @@ class Cafe extends Model
         'tax_percent' => 'decimal:2',
         'service_percent' => 'decimal:2',
         'is_active' => 'boolean',
+        'settings_confirmed_at' => 'datetime',
     ];
 
     protected static function booted(): void
