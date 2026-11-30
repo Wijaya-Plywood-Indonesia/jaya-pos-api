@@ -3,6 +3,10 @@
 @section('title', 'Mawra POS · Kasir cafe yang mudah')
 @section('description', 'Mau ora? Pasti mau. Aplikasi kasir cafe: pesan, bayar, cetak struk, stok otomatis, dan laporan. Internet putus? Ora masalah.')
 
+@section('nav')
+    <a class="nl" href="#fitur">Fitur</a><a class="nl" href="#harga">Harga</a><a class="nl" href="#faq">FAQ</a>
+@endsection
+
 @section('head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +51,25 @@
         .cta p { color: var(--muted); margin: 0 0 18px; }
         .cta .btn { margin: 0 6px 8px; }
         .btn.wa { border-color: #16a34a; color: #16a34a; background: transparent; }
+
+        /* Judul seimbang, tidak menyisakan satu kata sendirian */
+        .hero h1, h2.sec { text-wrap: balance; }
+        .brd { display: inline; }
+
+        /* Tombol unduh aplikasi */
+        .store { margin-top: 14px; }
+        .store-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #e5e7eb; color: #6b7280; border: 1px solid #d1d5db; cursor: not-allowed; }
+        .store-btn em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; background: #fff; color: var(--red); padding: 2px 8px; border-radius: 999px; }
+        .store-btn.on { background: #111827; color: #fff; border-color: #111827; cursor: pointer; text-decoration: none; }
+
+        /* Kartu fitur: 4 kolom di desktop, 2 di tablet, 1 di HP */
+        @media (max-width: 900px) { .feat { flex-basis: calc(50% - 7px); } }
+        @media (max-width: 560px) {
+            .feat { flex-basis: 100%; min-width: 0; }
+            .hero { padding-top: 36px; }
+            .hero h1 { font-size: 27px; }
+            .brd { display: none; }
+        }
     </style>
 @endsection
 
@@ -62,7 +85,7 @@
 
     <section class="hero">
         <div class="slogan"><span class="q">Mau ora?</span><span class="a">Pasti mau.</span></div>
-        <h1>Kasir cafe yang mudah dipakai,<br>jalan juga saat internet putus</h1>
+        <h1>Kasir cafe yang mudah dipakai,<br class="brd"> jalan juga saat internet putus</h1>
         <p>Pesan, bayar, cetak struk, kelola stok, dan lihat laporan. Daftar gratis, coba jualan dalam hitungan menit.</p>
         <a class="btn primary" href="/daftar">Daftar gratis</a>
         @if ($waUrl)
@@ -70,7 +93,22 @@
         @else
             <a class="btn ghost" href="/admin">Masuk</a>
         @endif
-        <small>Tanpa kartu kredit. Sudah punya akun? <a href="/admin">Masuk</a></small>
+        <small>Gratis, tanpa biaya pendaftaran. Sudah punya akun? <a href="/admin">Masuk</a></small>
+        @php($appUrl = config('jaya.app_download_url'))
+        <div class="store">
+            @if ($appUrl)
+                <a class="store-btn on" href="{{ $appUrl }}" target="_blank" rel="noopener">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+                    Unduh aplikasi
+                </a>
+            @else
+                <span class="store-btn" aria-disabled="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
+                    Unduh aplikasi <em>Segera hadir</em>
+                </span>
+            @endif
+        </div>
+
 
         @if ($shots)
             <div class="shots">
@@ -80,7 +118,7 @@
         @endif
     </section>
 
-    <h2 class="sec">Mulai jualan dalam 3 langkah</h2>
+    <h2 class="sec" id="langkah">Mulai jualan dalam 3 langkah</h2>
     <p class="sec-sub">Tidak perlu instalasi rumit atau menunggu tim kami.</p>
     <section class="steps">
         <div class="step"><b>Daftar dan pilih jenis usaha</b><span>Pilih Kafe kopi untuk langsung mendapat menu, kategori, opsi, dan resep contoh lengkap dengan foto, atau mulai kosong.</span></div>
@@ -88,10 +126,10 @@
         <div class="step"><b>Aktifkan tablet dengan kode</b><span>Buat kode singkat di panel admin, masukkan di aplikasi kasir, lalu mulai menerima pesanan.</span></div>
     </section>
 
-    <h2 class="sec">Semua yang dibutuhkan kasir cafe</h2>
+    <h2 class="sec" id="fitur">Semua yang dibutuhkan kasir cafe</h2>
     <p class="sec-sub">Dibuat untuk cafe dan kedai kecil sampai menengah.</p>
     <section class="feats">
-        <div class="feat"><b class="display" style="font-size:20px;line-height:1.15;color:var(--red)">Internet putus? Ora masalah.</b><span>Transaksi tersimpan di tablet dan terkirim otomatis saat online lagi.</span></div>
+        <div class="feat"><b class="display" style="font-size:16px;line-height:1.3;color:var(--red);-webkit-text-stroke:.35px currentColor">Internet putus? Ora masalah.</b><span>Transaksi tersimpan di tablet dan terkirim otomatis saat online lagi.</span></div>
         <div class="feat"><b>Stok dan resep otomatis</b><span>Bahan berkurang sendiri setiap ada penjualan, menu habis otomatis berlabel.</span></div>
         <div class="feat"><b>Diskon, promo, dan voucher</b><span>Diskon manual dengan persetujuan PIN owner.</span></div>
         <div class="feat"><b>Laporan dan Excel</b><span>Omset, laba kotor, menu terlaris, dan ekspor siap pakai.</span></div>
@@ -99,13 +137,13 @@
         <div class="feat"><b>Banyak kasir</b><span>Setiap kasir masuk dengan PIN sendiri, tercatat siapa yang melayani.</span></div>
     </section>
 
-    <h2 class="sec">Harga</h2>
+    <h2 class="sec" id="harga">Harga</h2>
     <p class="sec-sub">Gratis selama masa uji. Kami akan memberi kabar sebelum ada perubahan.</p>
     <section class="price">
         <div style="font-weight:700">Paket Gratis</div>
         <div class="big">Rp 0</div>
         <ul>
-            <li>Menu, kategori, dan opsi tanpa batas</li>
+            <li>Menu, kategori, dan opsi untuk cafe-mu</li>
             <li>Kasir dengan PIN dan laporan penjualan</li>
             <li>Stok, resep, dan struk Bluetooth</li>
             <li>Bekerja saat internet putus</li>
@@ -113,7 +151,7 @@
         <a class="btn primary" href="/daftar">Daftar gratis</a>
     </section>
 
-    <h2 class="sec">Pertanyaan yang sering diajukan</h2>
+    <h2 class="sec" id="faq">Pertanyaan yang sering diajukan</h2>
     <section class="faq" style="margin-top:20px">
         <details><summary>Apakah tetap bisa jualan saat internet mati?</summary><p>Bisa. Transaksi disimpan di tablet dan dikirim ke server otomatis saat internet kembali.</p></details>
         <details><summary>Perangkat apa yang dibutuhkan?</summary><p>Tablet atau HP Android. Printer struk Bluetooth 58 mm atau 80 mm bersifat opsional.</p></details>

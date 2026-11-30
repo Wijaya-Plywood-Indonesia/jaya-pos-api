@@ -26,6 +26,11 @@
         .logo { width: 32px; height: 32px; border-radius: 9px; display: block; }
         .company { display: block; margin: 0 auto 14px; width: min(300px, 70%); height: auto; }
         .top nav a { font-weight: 700; text-decoration: none; margin-left: 16px; }
+        .top nav a.nl { color: var(--text); font-weight: 600; font-size: 14px; }
+        .top nav a.nl:hover { color: var(--red); }
+        html { scroll-behavior: smooth; }
+        [id] { scroll-margin-top: 16px; }
+        @media (max-width: 720px) { .top nav a.nl { display: none; } }
         main { max-width: 1040px; margin: 0 auto; padding: 8px 20px 40px; }
         footer { max-width: 1040px; margin: 0 auto; padding: 20px; color: var(--muted); font-size: 13px; text-align: center; }
         footer a { color: var(--muted); margin: 0 8px; }
@@ -39,7 +44,7 @@
 <body>
     <header class="top">
         <a class="brand" href="/"><img class="logo" src="/images/brand/mawra-icon.png" alt="" width="32" height="32"> Mawra POS</a>
-        <nav><a href="/admin">Masuk</a></nav>
+        <nav>@yield('nav')<a href="/admin">Masuk</a></nav>
     </header>
 
     <main>@yield('content')</main>

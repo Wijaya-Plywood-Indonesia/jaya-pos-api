@@ -21,4 +21,10 @@ return [
     */
     'whatsapp' => env('JAYA_WHATSAPP'),
 
+    /*
+    | Alamat unduh aplikasi kasir (Play Store atau link APK).
+    | Kosong = tombol di halaman depan tampil "Segera hadir".
+    */
+    'app_download_url' => env('JAYA_APP_URL'),
+
 ];

@@ -34,7 +34,7 @@
     <div class="wrap">
         <div class="card">
             <h1>Daftar gratis</h1>
-            <p class="sub">Buat cafe dan akun owner-mu. Sekitar 2 menit, tanpa kartu kredit.</p>
+            <p class="sub">Buat cafe dan akun owner-mu. Sekitar 2 menit, gratis tanpa biaya pendaftaran.</p>
 
             <form method="POST" action="/daftar" novalidate>
                 @csrf
