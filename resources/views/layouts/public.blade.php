@@ -21,6 +21,8 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.5; }
         a { color: var(--red); }
+        /* Header menempel di atas saat halaman digulir */
+        .topbar { position: sticky; top: 0; z-index: 50; background: rgba(243,244,246,.92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(229,231,235,.9); }
         .top { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; max-width: 1040px; margin: 0 auto; }
         .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; text-decoration: none; color: var(--text); }
         .logo { width: 32px; height: 32px; border-radius: 9px; display: block; }
@@ -29,7 +31,7 @@
         .top nav a.nl { color: var(--text); font-weight: 600; font-size: 14px; }
         .top nav a.nl:hover { color: var(--red); }
         html { scroll-behavior: smooth; }
-        [id] { scroll-margin-top: 16px; }
+        [id] { scroll-margin-top: 76px; }
         @media (max-width: 720px) { .top nav a.nl { display: none; } }
         main { max-width: 1040px; margin: 0 auto; padding: 8px 20px 40px; }
         footer { max-width: 1040px; margin: 0 auto; padding: 20px; color: var(--muted); font-size: 13px; text-align: center; }
@@ -42,10 +44,10 @@
     @yield('head')
 </head>
 <body>
-    <header class="top">
+    <header class="topbar"><div class="top">
         <a class="brand" href="/"><img class="logo" src="/images/brand/mawra-icon.png" alt="" width="32" height="32"> Mawra POS</a>
         <nav>@yield('nav')<a href="/admin">Masuk</a></nav>
-    </header>
+    </div></header>
 
     <main>@yield('content')</main>
 

@@ -60,6 +60,7 @@
         .store { margin-top: 14px; }
         .store-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #e5e7eb; color: #6b7280; border: 1px solid #d1d5db; cursor: not-allowed; }
         .store-btn em { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; background: #fff; color: var(--red); padding: 2px 8px; border-radius: 999px; }
+        .store-note { display: block; margin-top: 8px; color: var(--muted); font-size: 12.5px; }
         .store-btn.on { background: #111827; color: #fff; border-color: #111827; cursor: pointer; text-decoration: none; }
 
         /* Kartu fitur: 4 kolom di desktop, 2 di tablet, 1 di HP */
@@ -97,10 +98,11 @@
         @php($appUrl = config('jaya.app_download_url'))
         <div class="store">
             @if ($appUrl)
-                <a class="store-btn on" href="{{ $appUrl }}" target="_blank" rel="noopener">
+                <a class="store-btn on" href="{{ $appUrl }}" download>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
-                    Unduh aplikasi
+                    Unduh aplikasi Android
                 </a>
+                <small class="store-note">File APK, dipasang manual. Cara pasangnya ada di bagian FAQ.</small>
             @else
                 <span class="store-btn" aria-disabled="true">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
@@ -155,6 +157,9 @@
     <section class="faq" style="margin-top:20px">
         <details><summary>Apakah tetap bisa jualan saat internet mati?</summary><p>Bisa. Transaksi disimpan di tablet dan dikirim ke server otomatis saat internet kembali.</p></details>
         <details><summary>Perangkat apa yang dibutuhkan?</summary><p>Tablet atau HP Android. Printer struk Bluetooth 58 mm atau 80 mm bersifat opsional.</p></details>
+        @if (config('jaya.app_download_url'))
+            <details><summary>Bagaimana cara memasang aplikasinya?</summary><p>Unduh file APK di HP atau tablet Android, buka filenya, lalu izinkan "instal dari sumber ini" saat diminta. Setelah terpasang, buka aplikasi dan masukkan kode aktivasi dari menu Perangkat di panel admin.</p></details>
+        @endif
         <details><summary>Berapa tablet dan kasir yang bisa dipakai?</summary><p>Beberapa tablet bisa dihubungkan dengan kode aktivasi, dan setiap kasir punya PIN sendiri. Setiap tablet bisa dikeluarkan dari panel admin kalau hilang.</p></details>
         <details><summary>Bagaimana dengan data saya?</summary><p>Data setiap cafe terpisah dari cafe lain. Detailnya ada di <a href="/privasi">Kebijakan privasi</a>.</p></details>
         <details><summary>Apakah benar-benar gratis?</summary><p>Saat ini ya, selama masa uji. Kami akan memberi pemberitahuan lebih dulu sebelum ada paket berbayar.</p></details>
