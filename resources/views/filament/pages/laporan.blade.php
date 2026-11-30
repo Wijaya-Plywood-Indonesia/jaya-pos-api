@@ -30,11 +30,34 @@
         .jr-rank .y { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
         .jr-rank .y small { display: block; font-weight: 500; opacity: .65; }
         .jr-empty { opacity: .6; font-size: 14px; padding: 18px 0; text-align: center; }
+        .jr-print-title { display: none; }
+
         @media print {
-            .fi-sidebar, .fi-topbar, .no-print { display: none !important; }
-            .jr-card { break-inside: avoid; }
+            @page { size: A4; margin: 12mm; }
+
+            /* Panel Filament dibuat setinggi layar dengan sidebar tetap. Saat dicetak itu memotong isi
+               dan menyisakan halaman kosong, jadi tata letaknya dilepas. */
+            html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+            .fi-sidebar, .fi-sidebar-close-overlay, .fi-topbar, .fi-header, .no-print { display: none !important; }
+            .fi-layout, .fi-main-ctn, .fi-main, .fi-page {
+                display: block !important; height: auto !important; min-height: 0 !important;
+                overflow: visible !important; position: static !important; transform: none !important;
+                margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important;
+            }
+
+            /* Mode gelap memakai teks putih dan latar yang tidak ikut tercetak: paksa teks gelap di kertas putih */
+            .jr-root { color: #111827 !important; background: #fff !important; }
+            .jr-root * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+            .jr-print-title { display: block; font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+            .jr-kpis { grid-template-columns: repeat(4, 1fr); }
+            .jr-grid { grid-template-columns: repeat(2, 1fr); }
+            .jr-card { break-inside: avoid; border-color: #d1d5db; background: #f9fafb; }
         }
     </style>
+
+    <div class="jr-root">
+    <div class="jr-print-title">Laporan · {{ auth()->user()->cafe?->name }}</div>
 
     <div class="jr-bar no-print">
         <div class="jr-field">
@@ -184,5 +207,6 @@
                 <div class="jr-empty">Belum ada penjualan pada periode ini.</div>
             @endforelse
         </div>
+    </div>
     </div>
 </x-filament-panels::page>
