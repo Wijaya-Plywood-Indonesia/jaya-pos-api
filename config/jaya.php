@@ -27,4 +27,13 @@ return [
     */
     'app_download_url' => env('JAYA_APP_URL'),
 
+    /*
+    | Saklar fitur email: verifikasi pendaftaran dan lupa password dengan kode 6 angka.
+    | false (bawaan) = pendaftaran langsung jalan seperti biasa, tanpa kode, tanpa email.
+    | true = owner baru harus memasukkan kode verifikasi, dan halaman lupa password aktif.
+    | Nyalakan hanya setelah pengiriman email (MAIL_*) di server sudah dicoba dan berhasil.
+    | Isi JAYA_EMAIL_CODES=true di .env, lalu jalankan php artisan config:cache.
+    */
+    'email_codes' => env('JAYA_EMAIL_CODES', false),
+
 ];

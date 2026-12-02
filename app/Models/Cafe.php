@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -28,6 +29,27 @@ class Cafe extends Model
                     ->whereIn('tokenable_id', $userIds)
                     ->delete();
             }
+        });
+    }
+
+    /**
+     * Cafe yang boleh dipakai tablet dan API. Cafe hasil pendaftaran mandiri baru boleh
+     * setelah emailnya terverifikasi; cafe buatan admin langsung boleh.
+     */
+    public function scopeVerified(Builder $query): Builder
+    {
+        // Fitur kode email dimatikan: semua cafe boleh dipakai
+        if (! config('jaya.email_codes')) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) {
+            $q->where('registered_via', '!=', 'self')
+                ->orWhereNull('registered_via')
+                ->orWhereHas('users', function (Builder $u) {
+                    $u->whereNotNull('email_verified_at')
+                        ->whereHas('roles', fn (Builder $r) => $r->where('name', 'owner'));
+                });
         });
     }
 

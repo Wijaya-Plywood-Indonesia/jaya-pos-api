@@ -39,7 +39,7 @@ class DeviceController extends Controller
         }
 
         $cafeId = DB::table('activation_codes')->where('code_hash', $hash)->value('cafe_id');
-        $cafe = Cafe::where('id', $cafeId)->where('is_active', true)->first();
+        $cafe = Cafe::verified()->where('id', $cafeId)->where('is_active', true)->first();
 
         if (! $cafe) {
             return $invalid;

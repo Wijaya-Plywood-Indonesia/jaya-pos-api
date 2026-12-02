@@ -54,6 +54,9 @@
 
                 <label class="l" for="email">Email</label>
                 <input type="email" id="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" autocomplete="email" required>
+                @if (config('jaya.email_codes'))
+                    <div class="hint">Kami kirim kode verifikasi 6 angka ke email ini. Pastikan benar, dan dipakai juga untuk lupa password.</div>
+                @endif
                 @error('email')<div class="err">{{ $message }}</div>@enderror
 
                 <label class="l" for="password">Password</label>

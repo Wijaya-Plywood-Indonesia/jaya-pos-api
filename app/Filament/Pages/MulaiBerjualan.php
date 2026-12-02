@@ -80,7 +80,6 @@ class MulaiBerjualan extends Page
             ->whereNull('deleted_at')
             ->exists();
 
-        // whereHas, bukan ->role('cashier'): scope role() melempar RoleDoesNotExist bila role belum ada
         $cashierDone = User::where('cafe_id', $cafeId)
             ->whereHas('roles', fn ($q) => $q->where('name', 'cashier'))
             ->exists();

@@ -15,7 +15,7 @@ class AuthController extends Controller
     // Daftar staf aktif untuk layar login (hanya nama dan role, tanpa data sensitif)
     public function staff(string $slug): JsonResponse
     {
-        $cafe = Cafe::where('slug', $slug)->where('is_active', true)->first();
+        $cafe = Cafe::verified()->where('slug', $slug)->where('is_active', true)->first();
 
         if (! $cafe) {
             return response()->json(['message' => 'Kode cafe tidak ditemukan.'], 404);
@@ -48,7 +48,7 @@ class AuthController extends Controller
             'device_name' => ['required', 'string', 'max:60'],
         ]);
 
-        $cafe = Cafe::where('slug', $data['cafe'])->where('is_active', true)->first();
+        $cafe = Cafe::verified()->where('slug', $data['cafe'])->where('is_active', true)->first();
 
         $user = $cafe
             ? User::with('roles')
@@ -78,7 +78,11 @@ class AuthController extends Controller
     {
         $me = $request->user()->load('cafe');
 
-        abort_unless($me->cafe_id && $me->cafe?->is_active, 403, 'Akun ini tidak terhubung ke cafe aktif.');
+        abort_unless(
+            $me->cafe_id && $me->cafe?->is_active && Cafe::verified()->whereKey($me->cafe_id)->exists(),
+            403,
+            'Akun ini tidak terhubung ke cafe aktif.',
+        );
 
         $users = User::with('roles')
             ->where('cafe_id', $me->cafe_id)

@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Resources\Products\ProductResource;
+use App\Http\Middleware\EnsureEmailVerified;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -57,7 +58,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
                 fn () => new HtmlString(
-                    '<p style="text-align:center;margin-top:14px;font-size:14px">Belum punya akun? '
+                    (config('jaya.email_codes')
+                        ? '<p style="text-align:center;margin-top:14px;font-size:14px"><a href="' . e(url('/lupa-password')) . '" style="color:#d7263d;font-weight:700">Lupa password?</a></p>'
+                        : '')
+                    . '<p style="text-align:center;margin-top:10px;font-size:14px">Belum punya akun? '
                     . '<a href="' . e(url('/daftar')) . '" style="color:#d7263d;font-weight:700">Daftar gratis</a></p>'
                 )
             )
@@ -77,6 +81,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                // Owner yang daftar sendiri harus memasukkan kode verifikasi dulu
+                EnsureEmailVerified::class,
             ]);
     }
 

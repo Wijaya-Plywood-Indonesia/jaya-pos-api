@@ -6,6 +6,7 @@ use App\Models\Cafe;
 use App\Models\Outlet;
 use App\Models\User;
 use App\Services\CafeTemplates;
+use App\Services\EmailCodeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -99,7 +100,20 @@ class RegisterCafeController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect('/admin/mulai');
+        // Fitur kode email dimatikan (JAYA_EMAIL_CODES): langsung masuk tanpa verifikasi
+        if (! config('jaya.email_codes')) {
+            return redirect('/admin/mulai');
+        }
+
+        // Kirim kode verifikasi. Bila SMTP gagal, pendaftaran tetap jadi dan
+        // owner bisa menekan "Kirim ulang kode" di halaman verifikasi.
+        try {
+            app(EmailCodeService::class)->issue($user->email, EmailCodeService::VERIFY);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return redirect()->route('verifikasi');
     }
 
     /** "Kopi Senja" -> "kopi-senja-x7k2" */

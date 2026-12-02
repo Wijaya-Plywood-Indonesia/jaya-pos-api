@@ -48,6 +48,25 @@ class User extends Authenticatable implements FilamentUser
             && $this->hasAnyRole(['owner', 'manager']);
     }
 
+    /**
+     * Hanya owner yang mendaftar sendiri lewat /daftar yang wajib verifikasi email.
+     * Staf, manajer, super admin, dan owner cafe buatan admin dianggap sudah terverifikasi,
+     * karena akunnya dibuat oleh orang yang sudah dipercaya.
+     * Verifikasi memakai kode 6 angka lewat email (lihat EmailCodeService).
+     */
+    public function mustVerifyEmailAddress(): bool
+    {
+        return config('jaya.email_codes')
+            && $this->cafe_id !== null
+            && $this->cafe?->registered_via === 'self'
+            && $this->hasRole('owner');
+    }
+
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null || ! $this->mustVerifyEmailAddress();
+    }
+
     public function cafe(): BelongsTo
     {
         return $this->belongsTo(Cafe::class);
