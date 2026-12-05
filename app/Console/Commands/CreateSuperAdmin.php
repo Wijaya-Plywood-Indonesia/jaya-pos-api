@@ -24,7 +24,7 @@ class CreateSuperAdmin extends Command
             return self::FAILURE;
         }
 
-        $password = $this->secret('Password (minimal 12 karakter)');
+        $password = $this->secret('Password');
         $confirm = $this->secret('Ulangi password');
 
         if ($password !== $confirm) {
@@ -33,8 +33,8 @@ class CreateSuperAdmin extends Command
             return self::FAILURE;
         }
 
-        if (strlen((string) $password) < 12) {
-            $this->error('Password minimal 12 karakter.');
+                if ($password === null || $password === '') {
+            $this->error('Password tidak boleh kosong.');
 
             return self::FAILURE;
         }
