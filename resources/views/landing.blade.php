@@ -100,9 +100,9 @@
             @if ($appUrl)
                 <a class="store-btn on" href="{{ $appUrl }}" download>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>
-                    Unduh aplikasi Android
+                    Unduh aplikasi Android (Beta)
                 </a>
-                <small class="store-note">File APK, dipasang manual. Cara pasangnya ada di bagian FAQ.</small>
+                <small class="store-note">Versi Beta Test. File APK, dipasang manual. Cara pasangnya ada di bagian FAQ.</small>
             @else
                 <span class="store-btn" aria-disabled="true">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>

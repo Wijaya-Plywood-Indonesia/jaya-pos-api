@@ -36,6 +36,7 @@
         main { max-width: 1040px; margin: 0 auto; padding: 8px 20px 40px; }
         footer { max-width: 1040px; margin: 0 auto; padding: 20px; color: var(--muted); font-size: 13px; text-align: center; }
         footer a { color: var(--muted); margin: 0 8px; }
+        footer .beta-note { display: inline-block; margin: 10px 0 6px; padding: 4px 14px; border-radius: 999px; background: #fff4f5; color: #b91c32; font-weight: 600; }
         .btn { display: inline-block; padding: 13px 22px; border-radius: 12px; font-weight: 700; font-size: 15px; text-decoration: none; border: 1.5px solid var(--red); cursor: pointer; font-family: inherit; }
         .btn.primary { background: var(--red); color: #fff; }
         .btn.primary:hover { background: var(--red-d); }
@@ -53,7 +54,8 @@
 
     <footer>
         <img class="company" src="/images/brand/mawra-logo.png" alt="PT Mawra Teknologi Indonesia" loading="lazy">
-        <a href="/syarat">Syarat layanan</a>·<a href="/privasi">Kebijakan privasi</a>
+        <div class="beta-note">BETA TEST · Mawra masih dalam tahap uji coba (under development)</div><br>
+        <a href="/syarat">Syarat layanan</a>·<a href="/privasi">Kebijakan privasi</a>·<a href="/privacy">Privacy policy</a>
         @php($contact = config('jaya.contact_email'))
         @if ($contact)·<a href="mailto:{{ $contact }}">{{ $contact }}</a>@endif
         <div style="margin-top:8px">© {{ date('Y') }} PT Mawra Teknologi Indonesia</div>

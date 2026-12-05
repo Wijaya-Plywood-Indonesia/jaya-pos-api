@@ -27,4 +27,5 @@ Route::view('/reset-password/selesai', 'auth.reset-selesai')->name('reset-passwo
 
 // Syarat dan kebijakan privasi (draf, tinjau dulu sebelum dipublikasikan)
 Route::view('/syarat', 'legal', ['type' => 'syarat'])->name('syarat');
-Route::view('/privasi', 'legal', ['type' => 'privasi'])->name('privasi');
+Route::get('/privasi', fn () => response()->file(resource_path('legal/privasi-id.html')))->name('privasi');
+Route::get('/privacy', fn () => response()->file(resource_path('legal/privacy-en.html')))->name('privacy');

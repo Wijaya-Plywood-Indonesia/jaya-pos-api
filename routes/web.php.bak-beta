@@ -1,0 +1,30 @@
+<?php
+
+use App\Http\Controllers\LupaPasswordController;
+use App\Http\Controllers\RegisterCafeController;
+use App\Http\Controllers\VerifikasiEmailController;
+use Illuminate\Support\Facades\Route;
+
+// Halaman depan
+Route::view('/', 'landing');
+
+// Pendaftaran mandiri. Dibatasi 10 percobaan per jam per alamat IP.
+Route::get('/daftar', [RegisterCafeController::class, 'show'])->name('daftar');
+Route::post('/daftar', [RegisterCafeController::class, 'store'])->middleware('throttle:10,60');
+
+// Verifikasi email dengan kode 6 angka (untuk owner yang baru mendaftar)
+Route::get('/verifikasi', [VerifikasiEmailController::class, 'show'])->name('verifikasi');
+Route::post('/verifikasi', [VerifikasiEmailController::class, 'verify'])->middleware('throttle:10,10');
+Route::post('/verifikasi/kirim-ulang', [VerifikasiEmailController::class, 'resend'])->middleware('throttle:5,10')->name('verifikasi.kirim-ulang');
+Route::post('/verifikasi/keluar', [VerifikasiEmailController::class, 'logout'])->name('verifikasi.keluar');
+
+// Lupa password: kode 6 angka lewat email, lalu password baru
+Route::get('/lupa-password', [LupaPasswordController::class, 'form'])->name('lupa-password');
+Route::post('/lupa-password', [LupaPasswordController::class, 'send'])->middleware('throttle:5,10');
+Route::get('/reset-password', [LupaPasswordController::class, 'resetForm'])->name('reset-password');
+Route::post('/reset-password', [LupaPasswordController::class, 'reset'])->middleware('throttle:10,10');
+Route::view('/reset-password/selesai', 'auth.reset-selesai')->name('reset-password.selesai');
+
+// Syarat dan kebijakan privasi (draf, tinjau dulu sebelum dipublikasikan)
+Route::view('/syarat', 'legal', ['type' => 'syarat'])->name('syarat');
+Route::view('/privasi', 'legal', ['type' => 'privasi'])->name('privasi');
