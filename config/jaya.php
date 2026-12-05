@@ -28,6 +28,16 @@ return [
     'app_download_url' => env('JAYA_APP_URL'),
 
     /*
+    | Pembaruan aplikasi kasir (pop up "Perlu pembaruan" di app).
+    | app_version     = versi terbaru yang sudah diunggah (sama dengan version: di pubspec.yaml, tanpa +angka).
+    | app_min_version = versi terendah yang masih boleh dipakai. App lebih lama dari ini WAJIB update.
+    | Kosong = tidak ada pop up.
+    */
+    'app_version' => env('JAYA_APP_VERSION'),
+    'app_min_version' => env('JAYA_APP_MIN_VERSION'),
+    'app_update_notes' => env('JAYA_APP_NOTES'),
+
+    /*
     | Saklar fitur email: verifikasi pendaftaran dan lupa password dengan kode 6 angka.
     | false (bawaan) = pendaftaran langsung jalan seperti biasa, tanpa kode, tanpa email.
     | true = owner baru harus memasukkan kode verifikasi, dan halaman lupa password aktif.

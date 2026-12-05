@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AppVersionController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\MenuController;
@@ -10,6 +11,9 @@ use App\Http\Controllers\Api\ShiftController;
 use App\Http\Controllers\Api\StockController;
 
 Route::prefix('v1')->group(function () {
+    // Publik: versi terbaru aplikasi kasir (untuk pop up pembaruan)
+    Route::get('app-version', [AppVersionController::class, 'show'])->middleware('throttle:60,1');
+
     // Publik: daftar staf untuk layar login, dan login PIN.
     // Batas login PIN didefinisikan di AppServiceProvider (limiter 'pin-login'):
     // per cafe + akun + IP, dan per akun per jam.
