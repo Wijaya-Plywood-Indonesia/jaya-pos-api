@@ -5,10 +5,14 @@ namespace App\Filament\Resources\Cafes\Pages;
 use App\Filament\Resources\Cafes\CafeResource;
 use App\Models\Order;
 use App\Models\User;
+use App\Support\ActivityLogger;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 // Super admin: ringkasan satu cafe. Tidak menampilkan omset atau isi transaksi, hanya jumlah.
 class DetailCafe extends Page
@@ -34,6 +38,64 @@ class DetailCafe extends Page
     public function getSubheading(): ?string
     {
         return 'Kode cafe: ' . $this->record->slug;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        $owner = $this->record->owner;
+
+        return [
+            // Bantuan untuk owner yang salah mengetik email atau kehilangan akses emailnya.
+            // Super admin tidak pernah mengatur password: owner memakai "Lupa password?" dengan email baru.
+            Action::make('ubahEmailOwner')
+                ->label('Ubah email owner')
+                ->icon('heroicon-o-envelope')
+                ->color('gray')
+                ->visible(fn () => $owner !== null)
+                ->modalHeading('Ubah email owner')
+                ->modalDescription('Pakai hanya bila owner salah mengetik email atau tidak bisa lagi membuka emailnya, dan identitasnya sudah kamu pastikan. Setelah diubah, owner memakai "Lupa password?" dengan email baru untuk membuat password. Perubahan ini tercatat di Log Aktivitas.')
+                ->modalSubmitActionLabel('Ubah email')
+                ->schema([
+                    TextInput::make('email')
+                        ->label('Email baru')
+                        ->email()
+                        ->required()
+                        ->maxLength(120)
+                        ->rules(fn () => [Rule::unique('users', 'email')->ignore($owner?->id)])
+                        ->validationMessages(['unique' => 'Email ini sudah dipakai akun lain.']),
+                ])
+                ->action(function (array $data) {
+                    $owner = $this->record->owner;
+
+                    if (! $owner) {
+                        return;
+                    }
+
+                    $old = $owner->email;
+                    $new = strtolower(trim($data['email']));
+
+                    $owner->email = $new;
+
+                    // Cafe daftar sendiri: email baru harus dibuktikan lewat kode verifikasi
+                    if ($this->record->registered_via === 'self') {
+                        $owner->email_verified_at = null;
+                    }
+
+                    $owner->save();
+
+                    ActivityLogger::record('cafe', 'Email owner diubah oleh super admin', $this->record, [
+                        'nama' => $this->record->name,
+                        'dari' => $old,
+                        'ke' => $new,
+                    ]);
+
+                    Notification::make()
+                        ->title('Email owner diubah')
+                        ->body('Minta owner membuka halaman masuk, memilih "Lupa password?", dan memakai email baru.')
+                        ->success()
+                        ->send();
+                }),
+        ];
     }
 
     public function toggleActive(): void

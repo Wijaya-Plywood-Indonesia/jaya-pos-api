@@ -61,6 +61,7 @@ class LogAktivitas extends Page
                     $p['nama'] ?? null,
                     $p['cara'] ?? null,
                     $p['email'] ?? null,
+                    isset($p['dari'], $p['ke']) ? $p['dari'] . ' → ' . $p['ke'] : null,
                     isset($p['ip']) ? 'IP ' . $p['ip'] : null,
                 ])->filter()->implode(' · ');
 

@@ -16,6 +16,13 @@
         .rk-row small { display: block; opacity: .65; font-size: 12.5px; }
         .rk-row .r { text-align: right; white-space: nowrap; font-size: 12.5px; opacity: .8; }
         .rk-empty { font-size: 13.5px; opacity: .65; }
+        .rk-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+        .rk-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; }
+        .rk-bar { width: 100%; border-radius: 6px 6px 0 0; background: #d7263d; min-height: 2px; }
+        .rk-bar.alt { background: #6b7280; }
+        .rk-val { font-size: 11px; font-weight: 700; margin-bottom: 3px; opacity: .8; }
+        .rk-lbl { display: flex; gap: 6px; margin-top: 6px; }
+        .rk-lbl span { flex: 1; text-align: center; font-size: 10.5px; opacity: .6; min-width: 0; }
     </style>
 
     <div class="rk-grid">
@@ -26,6 +33,30 @@
         <div class="rk-card"><div class="n">{{ $s['transaksiHariIni'] }}</div><div class="l">Transaksi hari ini</div><div class="d">{{ $s['transaksi7'] }} dalam 7 hari</div></div>
         <div class="rk-card"><div class="n">{{ $s['perangkat'] }}</div><div class="l">Perangkat masuk</div><div class="d">sesi tablet yang aktif</div></div>
         <div class="rk-card {{ $s['belumVerifikasi'] > 0 ? 'warn' : '' }}"><div class="n">{{ $s['belumVerifikasi'] }}</div><div class="l">Email belum diverifikasi</div><div class="d">daftar sendiri, belum memasukkan kode</div></div>
+    </div>
+
+    @php($g = $this->pertumbuhan())
+    <div class="rk-two">
+        <div class="rk-box">
+            <h3>Cafe baru per minggu</h3>
+            <p class="sub">12 minggu terakhir. Total sekarang {{ $g['total'] }} cafe.</p>
+            <div class="rk-bars">
+                @foreach ($g['baru'] as $n)
+                    <div class="rk-col"><div class="rk-val">{{ $n ?: '' }}</div><div class="rk-bar" style="height: {{ $n > 0 ? max(4, round($n / $g['maxBaru'] * 90)) : 0 }}%"></div></div>
+                @endforeach
+            </div>
+            <div class="rk-lbl">@foreach ($g['labels'] as $l)<span>{{ $l }}</span>@endforeach</div>
+        </div>
+        <div class="rk-box">
+            <h3>Cafe yang dipakai per minggu</h3>
+            <p class="sub">Cafe yang punya minimal satu transaksi dalam minggu itu.</p>
+            <div class="rk-bars">
+                @foreach ($g['aktif'] as $n)
+                    <div class="rk-col"><div class="rk-val">{{ $n ?: '' }}</div><div class="rk-bar alt" style="height: {{ $n > 0 ? max(4, round($n / $g['maxAktif'] * 90)) : 0 }}%"></div></div>
+                @endforeach
+            </div>
+            <div class="rk-lbl">@foreach ($g['labels'] as $l)<span>{{ $l }}</span>@endforeach</div>
+        </div>
     </div>
 
     <div class="rk-two">

@@ -69,6 +69,45 @@ class Ringkasan extends Page
         ];
     }
 
+    /**
+     * Pertumbuhan 12 minggu terakhir: cafe baru dan cafe yang dipakai (ada transaksi) per minggu.
+     * Minggu dihitung Senin sampai Minggu.
+     *
+     * @return array{labels: array<int,string>, baru: array<int,int>, aktif: array<int,int>, maxBaru: int, maxAktif: int, total: int}
+     */
+    public function pertumbuhan(): array
+    {
+        $minggu = [];
+        $mulai = now()->startOfWeek()->subWeeks(11);
+
+        for ($i = 0; $i < 12; $i++) {
+            $d = $mulai->copy()->addWeeks($i);
+            $minggu[] = ['key' => $d->isoWeekYear * 100 + $d->isoWeek, 'label' => $d->format('d/m')];
+        }
+
+        $baru = DB::table('cafes')
+            ->where('created_at', '>=', $mulai)
+            ->selectRaw('yearweek(created_at, 1) as w, count(*) as n')
+            ->groupBy('w')->pluck('n', 'w');
+
+        $aktif = DB::table('orders')
+            ->where('ordered_at', '>=', $mulai)
+            ->selectRaw('yearweek(ordered_at, 1) as w, count(distinct cafe_id) as n')
+            ->groupBy('w')->pluck('n', 'w');
+
+        $b = array_map(fn ($m) => (int) ($baru[$m['key']] ?? 0), $minggu);
+        $a = array_map(fn ($m) => (int) ($aktif[$m['key']] ?? 0), $minggu);
+
+        return [
+            'labels' => array_column($minggu, 'label'),
+            'baru' => $b,
+            'aktif' => $a,
+            'maxBaru' => max(1, ...$b),
+            'maxAktif' => max(1, ...$a),
+            'total' => Cafe::count(),
+        ];
+    }
+
     /** Cafe yang mendaftar lebih dari 7 hari lalu tetapi belum pernah transaksi. */
     public function perluDihubungi()
     {
