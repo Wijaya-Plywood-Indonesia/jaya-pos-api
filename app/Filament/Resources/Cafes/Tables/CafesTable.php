@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Cafes\Tables;
 
 use App\Models\User;
+use App\Filament\Resources\Cafes\CafeResource;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -88,6 +90,10 @@ class CafesTable
                     ->query(fn (Builder $q) => $q->whereDoesntHave('orders')),
             ])
             ->recordActions([
+                Action::make('detail')
+                    ->label('Detail')
+                    ->icon('heroicon-o-eye')
+                    ->url(fn ($record) => CafeResource::getUrl('detail', ['record' => $record])),
                 EditAction::make(),
             ]);
     }

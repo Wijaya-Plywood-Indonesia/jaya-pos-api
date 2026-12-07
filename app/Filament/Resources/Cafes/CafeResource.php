@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Cafes;
 
 use App\Filament\Resources\Cafes\Pages\CreateCafe;
+use App\Filament\Resources\Cafes\Pages\DetailCafe;
 use App\Filament\Resources\Cafes\Pages\EditCafe;
 use App\Filament\Resources\Cafes\Pages\ListCafes;
 use App\Filament\Resources\Cafes\Schemas\CafeForm;
@@ -58,6 +59,7 @@ class CafeResource extends Resource
         return [
             'index' => ListCafes::route('/'),
             'create' => CreateCafe::route('/create'),
+            'detail' => DetailCafe::route('/{record}/detail'),
             'edit' => EditCafe::route('/{record}/edit'),
         ];
     }

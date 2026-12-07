@@ -56,6 +56,25 @@ class AdminPanelProvider extends PanelProvider
                     . '?v=' . @filemtime(public_path('css/jaya-admin.css')) . '">'
                 )
             )
+            // Pengumuman dari super admin: banner di atas halaman, hanya untuk user cafe dan hanya bila ada
+            ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                function () {
+                    if (auth()->user()?->cafe_id === null) {
+                        return '';
+                    }
+
+                    try {
+                        $items = \App\Models\Announcement::currentlyActive();
+                    } catch (\Throwable $e) {
+                        return ''; // tabel belum ada (belum migrate): jangan ganggu panel
+                    }
+
+                    return $items->isEmpty()
+                        ? ''
+                        : new HtmlString(view('filament.announcements', ['items' => $items])->render());
+                }
+            )
             // Tautan pendaftaran di bawah formulir masuk
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
