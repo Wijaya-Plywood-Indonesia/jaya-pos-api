@@ -60,6 +60,6 @@
             </table>
         </div>
 
-        <div class="pp-note">Versi tercatat saat tablet memakai aplikasi 1.1.4 atau yang lebih baru. Tablet dengan versi lebih lama tampil sebagai "Belum tercatat" sampai diperbarui. Hanya 300 sesi terakhir yang ditampilkan.</div>
+        <div class="pp-note">Versi tercatat saat tablet memakai aplikasi 1.1.4 atau yang lebih baru. Tablet dengan versi lebih lama tampil sebagai "Belum tercatat" sampai diperbarui. Sesi yang sudah kedaluwarsa tidak dihitung, dan HP yang sama hanya tampil satu baris.</div>
     </div>
 </x-filament-panels::page>

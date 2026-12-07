@@ -58,11 +58,14 @@ class Ringkasan extends Page
                 ->count(),
             'transaksiHariIni' => Order::whereDate('ordered_at', today())->count(),
             'transaksi7' => Order::where('ordered_at', '>=', $week)->count(),
-            'perangkat' => DB::table('personal_access_tokens as t')
+            // Sesi yang masih berlaku; HP yang sama dihitung sekali (akun + nama perangkat)
+            'perangkat' => (int) DB::table('personal_access_tokens as t')
                 ->join('users as u', 'u.id', '=', 't.tokenable_id')
                 ->where('t.tokenable_type', User::class)
                 ->whereNotNull('u.cafe_id')
-                ->count(),
+                ->where(fn ($q) => $q->whereNull('t.expires_at')->orWhere('t.expires_at', '>', now()))
+                ->selectRaw("count(distinct concat(t.tokenable_id, '|', t.name)) as n")
+                ->value('n'),
         ];
     }
 

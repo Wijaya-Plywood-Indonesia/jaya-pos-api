@@ -54,12 +54,16 @@ class PerangkatPelanggan extends Page
             ->join('users as u', 'u.id', '=', 't.tokenable_id')
             ->join('cafes as c', 'c.id', '=', 'u.cafe_id')
             ->where('t.tokenable_type', User::class)
+            ->where(fn ($q) => $q->whereNull('t.expires_at')->orWhere('t.expires_at', '>', now()))
             ->orderByDesc('t.last_used_at')
-            ->limit(300)
+            ->orderByDesc('t.created_at')
+            ->limit(500)
             ->get([
                 'c.name as cafe', 'u.name as user_name', 't.name as device',
-                't.app_version', 't.last_used_at', 't.created_at',
-            ]);
+                't.app_version', 't.last_used_at', 't.created_at', 't.tokenable_id',
+            ])
+            // Satu baris per akun + perangkat: sesi lama dari HP yang sama tidak ditampilkan lagi
+            ->unique(fn ($r) => $r->tokenable_id . '|' . $r->device);
 
         return $rows
             ->map(function ($r) use ($latest) {
@@ -83,10 +87,13 @@ class PerangkatPelanggan extends Page
             ->join('users as u', 'u.id', '=', 't.tokenable_id')
             ->where('t.tokenable_type', User::class)
             ->whereNotNull('u.cafe_id')
-            ->selectRaw('coalesce(t.app_version, "belum") as versi, count(*) as jumlah')
-            ->groupBy('versi')
-            ->orderByDesc('versi')
-            ->pluck('jumlah', 'versi')
+            ->where(fn ($q) => $q->whereNull('t.expires_at')->orWhere('t.expires_at', '>', now()))
+            ->get(['t.tokenable_id', 't.name', 't.app_version', 't.last_used_at', 't.created_at'])
+            ->sortByDesc(fn ($r) => $r->last_used_at ?? $r->created_at)
+            ->unique(fn ($r) => $r->tokenable_id . '|' . $r->name)
+            ->groupBy(fn ($r) => $r->app_version ?? 'belum')
+            ->map->count()
+            ->sortKeysDesc()
             ->all();
     }
 }

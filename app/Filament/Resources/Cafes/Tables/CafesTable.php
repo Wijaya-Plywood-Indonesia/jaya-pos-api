@@ -29,7 +29,8 @@ class CafesTable
                             ->join('users as u', 'u.id', '=', 't.tokenable_id')
                             ->where('t.tokenable_type', User::class)
                             ->whereColumn('u.cafe_id', 'cafes.id')
-                            ->selectRaw('count(*)'),
+                            ->where(fn ($q) => $q->whereNull('t.expires_at')->orWhere('t.expires_at', '>', now()))
+                            ->selectRaw("count(distinct concat(t.tokenable_id, '|', t.name))"),
                     ]);
             })
             ->columns([
