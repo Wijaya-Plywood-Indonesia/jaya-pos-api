@@ -25,15 +25,20 @@ class ProductsTable
                     ->color('gray')
                     ->sortable()
                     ->visible(fn() => ! auth()->user()?->cafe_id),
-                // Kotak inisial seperti thumbnail di mockup
-                // Foto menu; bila belum ada foto, tampil inisial seperti sebelumnya
+                // Foto menu: ukuran tetap, kotak, dipotong rapi agar semua sama
                 SpatieMediaLibraryImageColumn::make('photo')
                     ->label('')
                     ->collection('photo')
                     ->disk('public')
-                    ->conversion('thumb'),
+                    ->conversion('thumb')
+                    ->imageSize(48)
+                    ->square()
+                    ->extraImgAttributes([
+                        'style' => 'width:48px;height:48px;object-fit:cover;border-radius:8px;',
+                    ]),
+                // Bila belum ada foto, tampil inisial
                 TextColumn::make('initial')
-                       ->label('')
+                    ->label('')
                     ->state(fn($record) => $record->hasMedia('photo')
                         ? null
                         : mb_strtoupper(mb_substr($record->name, 0, 1)))
