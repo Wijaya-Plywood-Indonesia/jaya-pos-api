@@ -20,8 +20,25 @@ class Cafe extends Model
 
     protected static function booted(): void
     {
+        // Cafe baru, dari pendaftaran mandiri atau dibuat super admin
+        static::created(function (Cafe $cafe) {
+            \App\Support\ActivityLogger::record('cafe', 'Cafe baru terdaftar', $cafe, [
+                'nama' => $cafe->name,
+                'cara' => $cafe->registered_via === 'self' ? 'daftar sendiri' : 'dibuat admin',
+            ]);
+        });
+
         // Cafe dinonaktifkan dari mana pun (tabel, form edit, Tinker): cabut semua token tablet
         static::updated(function (Cafe $cafe) {
+            if ($cafe->wasChanged('is_active')) {
+                \App\Support\ActivityLogger::record(
+                    'cafe',
+                    $cafe->is_active ? 'Cafe diaktifkan' : 'Cafe dinonaktifkan',
+                    $cafe,
+                    ['nama' => $cafe->name]
+                );
+            }
+
             if ($cafe->wasChanged('is_active') && ! $cafe->is_active) {
                 $userIds = User::where('cafe_id', $cafe->id)->pluck('id');
 
