@@ -53,6 +53,17 @@ class Cafe extends Model
         });
     }
 
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    /** Owner cafe (user ber-role owner) */
+    public function owner(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(User::class)->whereHas('roles', fn (Builder $r) => $r->where('name', 'owner'));
+    }
+
     public function outlets(): HasMany
     {
         return $this->hasMany(Outlet::class);

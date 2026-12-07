@@ -25,7 +25,8 @@ class ProductsTable
                     ->color('gray')
                     ->sortable()
                     ->visible(fn() => ! auth()->user()?->cafe_id),
-                // Foto menu: ukuran tetap, kotak, dipotong rapi agar semua sama
+                // Kotak inisial seperti thumbnail di mockup
+                // Foto menu; bila belum ada foto, tampil inisial seperti sebelumnya
                 SpatieMediaLibraryImageColumn::make('photo')
                     ->label('')
                     ->collection('photo')
@@ -36,14 +37,6 @@ class ProductsTable
                     ->extraImgAttributes([
                         'style' => 'width:48px;height:48px;object-fit:cover;border-radius:8px;',
                     ]),
-                // Bila belum ada foto, tampil inisial
-                TextColumn::make('initial')
-                    ->label('')
-                    ->state(fn($record) => $record->hasMedia('photo')
-                        ? null
-                        : mb_strtoupper(mb_substr($record->name, 0, 1)))
-                    ->badge()
-                    ->color('success'),
                 TextColumn::make('name')->label('Nama')->searchable()->sortable()->weight('bold'),
                 TextColumn::make('category.name')->label('Kategori')->sortable(),
                 TextColumn::make('price')

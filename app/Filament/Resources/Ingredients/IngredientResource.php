@@ -21,6 +21,8 @@ use UnitEnum;
 
 class IngredientResource extends Resource
 {
+    use \App\Filament\Concerns\HidesFromSuperAdminNav;
+
     protected static ?string $model = Ingredient::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';

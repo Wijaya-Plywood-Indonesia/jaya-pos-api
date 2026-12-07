@@ -2,22 +2,63 @@
 
 namespace App\Filament\Resources\Cafes\Tables;
 
+use App\Models\User;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\Filter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class CafesTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query) {
+                // Urutan penting: withMax/withCount dulu, baru subquery perangkat
+                return $query
+                    ->with('owner')
+                    ->withMax('orders', 'ordered_at')
+                    ->withCount('orders')
+                    ->addSelect([
+                        'devices_count' => DB::table('personal_access_tokens as t')
+                            ->join('users as u', 'u.id', '=', 't.tokenable_id')
+                            ->where('t.tokenable_type', User::class)
+                            ->whereColumn('u.cafe_id', 'cafes.id')
+                            ->selectRaw('count(*)'),
+                    ]);
+            })
             ->columns([
-                TextColumn::make('name')->label('Cafe')->searchable()->sortable(),
-                TextColumn::make('slug')->label('Kode cafe')->copyable()->searchable(),
-                TextColumn::make('users_count')->label('User')->counts('users'),
-                TextColumn::make('outlets_count')->label('Outlet')->counts('outlets'),
+                TextColumn::make('name')->label('Cafe')->searchable()->sortable()->weight('bold'),
+                TextColumn::make('owner.email')->label('Owner')->placeholder('-')->searchable(),
+                TextColumn::make('slug')->label('Kode cafe')->copyable()->searchable()->toggleable(),
+                TextColumn::make('verifikasi')
+                    ->label('Email')
+                    ->badge()
+                    ->state(function ($record) {
+                        if ($record->registered_via !== 'self') {
+                            return 'Dibuat admin';
+                        }
+
+                        return $record->owner?->email_verified_at ? 'Terverifikasi' : 'Belum';
+                    })
+                    ->color(fn (string $state) => match ($state) {
+                        'Terverifikasi' => 'success',
+                        'Belum' => 'warning',
+                        default => 'gray',
+                    }),
+                TextColumn::make('users_count')->label('User')->counts('users')->toggleable(),
+                TextColumn::make('devices_count')->label('Perangkat')->default(0)->sortable(),
+                TextColumn::make('orders_count')->label('Transaksi')->sortable(),
+                TextColumn::make('orders_max_ordered_at')
+                    ->label('Transaksi terakhir')
+                    ->dateTime('d M Y H:i')
+                    ->placeholder('Belum pernah')
+                    ->sortable(),
                 ToggleColumn::make('is_active')
                     ->label('Aktif')
                     ->afterStateUpdated(function ($state) {
@@ -31,6 +72,20 @@ class CafesTable
                 TextColumn::make('created_at')->label('Terdaftar')->date('d M Y')->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
+            ->searchPlaceholder('Cari cafe atau email owner...')
+            ->filters([
+                TernaryFilter::make('is_active')->label('Status')
+                    ->trueLabel('Aktif')->falseLabel('Nonaktif'),
+                Filter::make('idle')
+                    ->label('Tidak ada transaksi 30 hari terakhir')
+                    ->query(fn (Builder $q) => $q->whereDoesntHave(
+                        'orders',
+                        fn (Builder $o) => $o->where('ordered_at', '>=', now()->subDays(30))
+                    )),
+                Filter::make('never')
+                    ->label('Belum pernah transaksi')
+                    ->query(fn (Builder $q) => $q->whereDoesntHave('orders')),
+            ])
             ->recordActions([
                 EditAction::make(),
             ]);

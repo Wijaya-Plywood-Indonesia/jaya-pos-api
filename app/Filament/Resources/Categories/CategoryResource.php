@@ -16,6 +16,8 @@ use UnitEnum;
 
 class CategoryResource extends Resource
 {
+    use \App\Filament\Concerns\HidesFromSuperAdminNav;
+
     protected static ?string $model = Category::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-tag';

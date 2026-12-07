@@ -42,7 +42,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->maxContentWidth('full')
             // Seperti mockup: langsung masuk ke Kelola Menu, tanpa dashboard
-            ->homeUrl(fn () => ProductResource::getUrl('index'))
+            ->homeUrl(fn () => auth()->user()?->cafe_id === null
+                ? \App\Filament\Pages\Ringkasan::getUrl()
+                : ProductResource::getUrl('index'))
             ->navigationGroups([
                 'Katalog',
                 'Pengelolaan',

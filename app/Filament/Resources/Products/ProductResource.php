@@ -16,6 +16,8 @@ use UnitEnum;
 
 class ProductResource extends Resource
 {
+    use \App\Filament\Concerns\HidesFromSuperAdminNav;
+
     protected static ?string $model = Product::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cake';

@@ -16,6 +16,8 @@ use UnitEnum;
 
 class DiningTableResource extends Resource
 {
+    use \App\Filament\Concerns\HidesFromSuperAdminNav;
+
     protected static ?string $model = DiningTable::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-squares-2x2';

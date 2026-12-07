@@ -33,12 +33,7 @@ class CafeSettings extends Page
     public ?array $data = [];
 
     private const FIELDS = [
-        'name',
-        'receipt_footer',
-        'tax_percent',
-        'service_percent',
-        'rounding',
-        'theme_color',
+        'name', 'receipt_footer', 'tax_percent', 'service_percent', 'rounding', 'theme_color',
     ];
 
     // Hanya owner cafe. Super admin mengatur cafe lewat menu "Cafe Pelanggan".

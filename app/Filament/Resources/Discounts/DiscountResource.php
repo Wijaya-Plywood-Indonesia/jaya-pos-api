@@ -16,6 +16,8 @@ use UnitEnum;
 
 class DiscountResource extends Resource
 {
+    use \App\Filament\Concerns\HidesFromSuperAdminNav;
+
     protected static ?string $model = Discount::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-receipt-percent';
