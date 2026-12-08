@@ -17,3 +17,4 @@
     .linkbtn { background: none; border: 0; padding: 0; color: var(--red); font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; }
     .row { text-align: center; margin-top: 16px; font-size: 14px; color: var(--muted); }
 </style>
+@include('auth._reveal')

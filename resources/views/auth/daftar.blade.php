@@ -33,6 +33,7 @@
         .note { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 11px; padding: 10px 14px; font-size: 13px; margin: 0 0 6px; }
         .login { text-align: center; margin-top: 16px; font-size: 14px; color: var(--muted); }
     </style>
+    @include('auth._reveal')
 @endsection
 
 @section('content')

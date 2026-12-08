@@ -32,14 +32,22 @@
                         @forelse ($s['rows'] as $row)
                             @php($cost = $row->ingredient?->cost_per_unit ?? 0)
                             @php($unit = $row->ingredient?->unit)
+                            @php($removed = (bool) $row->ingredient?->trashed())
                             <tr wire:key="recipe-{{ $row->id }}">
-                                <td class="m">{{ $row->ingredient?->name }}</td>
+                                <td class="m">
+                                    {{ $row->ingredient?->name ?? '(bahan tidak ditemukan)' }}
+                                    @if ($removed)
+                                        <span style="font-size:11.5px; font-weight:700; color:#b45309; background:rgba(217,119,6,.15); border-radius:999px; padding:2px 8px; margin-left:6px">sudah dihapus dari Daftar Bahan</span>
+                                    @endif
+                                </td>
                                 <td>{{ (float) $row->quantity }} {{ $unit }}</td>
                                 <td>Rp {{ $this->rp($cost) }}/{{ $unit }}</td>
                                 <td>Rp {{ $this->rp($row->quantity * $cost) }}</td>
                                 <td style="text-align:right; white-space:nowrap">
-                                    <x-filament::link tag="button" color="gray" wire:click="mountAction('editRow', { recipe: {{ $row->id }} })">Ubah</x-filament::link>
-                                    &nbsp;&nbsp;
+                                    @if (! $removed && $row->ingredient)
+                                        <x-filament::link tag="button" color="gray" wire:click="mountAction('editRow', { recipe: {{ $row->id }} })">Ubah</x-filament::link>
+                                        &nbsp;&nbsp;
+                                    @endif
                                     <x-filament::link tag="button" color="danger" wire:click="removeRow({{ $row->id }})"
                                         wire:confirm="Hapus bahan ini dari resep?">Hapus</x-filament::link>
                                 </td>
@@ -53,14 +61,38 @@
 
             <form wire:submit="addRow" class="jaya-addrow">
                 <div>
-                    <x-filament::input.wrapper :valid="! $errors->has('ingredientId')">
-                        <x-filament::input.select wire:model="ingredientId">
-                            <option value="">Pilih bahan...</option>
-                            @foreach ($this->ingredients() as $i)
-                                <option value="{{ $i->id }}">{{ $i->name }} ({{ $i->unit }})</option>
-                            @endforeach
-                        </x-filament::input.select>
-                    </x-filament::input.wrapper>
+                    {{-- Pilihan bahan yang bisa dicari: ketik sebagian nama untuk menyaring --}}
+                    <div wire:ignore
+                         x-data="{
+                            open: false, q: '', sel: null,
+                            items: @js($this->ingredients()->map(fn ($i) => ['id' => $i->id, 'label' => $i->name . ' (' . $i->unit . ')'])->values()),
+                            get list() { const s = this.q.trim().toLowerCase(); return s ? this.items.filter(i => i.label.toLowerCase().includes(s)) : this.items; },
+                            pick(i) { this.sel = i; this.q = ''; this.open = false; $wire.set('ingredientId', i.id); },
+                            toggle() { this.open = !this.open; if (this.open) this.$nextTick(() => this.$refs.cari.focus()); }
+                         }"
+                         x-init="$wire.\$watch('ingredientId', v => { if (!v) sel = null })"
+                         x-on:click.outside="open = false"
+                         x-on:keydown.escape="open = false"
+                         style="position:relative; min-width:230px">
+                        <button type="button" x-on:click="toggle()"
+                                style="width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left; padding:8px 12px; border-radius:8px; border:1px solid rgba(128,128,128,.4); background:#fff; font-size:14px; cursor:pointer; {{ $errors->has('ingredientId') ? 'border-color:#d7263d;' : '' }}">
+                            <span x-text="sel ? sel.label : 'Pilih bahan...'" :style="sel ? '' : 'opacity:.55'"></span>
+                            <svg width="14" height="14" viewBox="0 0 20 20" fill="currentColor" style="opacity:.6"><path d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"/></svg>
+                        </button>
+                        <div x-show="open" x-cloak
+                             style="position:absolute; z-index:30; left:0; right:0; margin-top:4px; background:#fff; border:1px solid rgba(128,128,128,.4); border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.12); padding:6px">
+                            <input type="text" x-ref="cari" x-model="q" placeholder="Cari bahan..."
+                                   style="width:100%; padding:7px 10px; border-radius:6px; border:1px solid rgba(128,128,128,.4); font-size:14px; margin-bottom:6px; outline:none">
+                            <div style="max-height:220px; overflow:auto">
+                                <template x-for="i in list" :key="i.id">
+                                    <div x-on:click="pick(i)" x-text="i.label"
+                                         style="padding:7px 10px; border-radius:6px; cursor:pointer; font-size:14px"
+                                         onmouseover="this.style.background='rgba(215,38,61,.08)'" onmouseout="this.style.background=''"></div>
+                                </template>
+                                <div x-show="list.length === 0" style="padding:8px 10px; font-size:13px; opacity:.6">Bahan tidak ditemukan.</div>
+                            </div>
+                        </div>
+                    </div>
                     @error('ingredientId') <p class="jaya-mu" style="color:#d7263d">{{ $message }}</p> @enderror
                 </div>
                 <div>

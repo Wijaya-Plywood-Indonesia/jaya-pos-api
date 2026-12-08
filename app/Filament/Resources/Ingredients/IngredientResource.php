@@ -4,6 +4,8 @@ namespace App\Filament\Resources\Ingredients;
 
 use App\Filament\Resources\Ingredients\Pages\ManageIngredients;
 use App\Models\Ingredient;
+use App\Models\Option;
+use App\Models\Recipe;
 use App\Services\StockService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -149,8 +151,51 @@ class IngredientResource extends Resource
                         Notification::make()->title('Stok ' . $record->name . ' dikoreksi')->success()->send();
                     }),
                 EditAction::make(),
-                DeleteAction::make(),
+                // Bahan yang masih dipakai di resep atau pilihan menu tidak boleh dihapus
+                DeleteAction::make()
+                    ->before(function (DeleteAction $action, Ingredient $record) {
+                        $dipakai = static::pemakaian($record);
+
+                        if ($dipakai === []) {
+                            return;
+                        }
+
+                        $daftar = collect($dipakai)->take(6)->implode(', ');
+                        $lebih = count($dipakai) > 6 ? ' dan ' . (count($dipakai) - 6) . ' lainnya' : '';
+
+                        Notification::make()
+                            ->title($record->name . ' masih dipakai')
+                            ->body('Dipakai di: ' . $daftar . $lebih . '. Hapus dulu dari resep atau pilihan tersebut, baru bahan ini bisa dihapus.')
+                            ->danger()
+                            ->persistent()
+                            ->send();
+
+                        $action->cancel();
+                    }),
             ]);
+    }
+
+    /**
+     * Tempat bahan ini dipakai: nama menu (resep) dan nama pilihan menu (bahan tambahan).
+     *
+     * @return array<int, string>
+     */
+    public static function pemakaian(Ingredient $ingredient): array
+    {
+        $menu = Recipe::where('ingredient_id', $ingredient->id)
+            ->with('product:id,name')
+            ->get()
+            ->map(fn ($r) => $r->product?->name)
+            ->filter()
+            ->unique()
+            ->map(fn ($n) => 'resep ' . $n);
+
+        $pilihan = Option::whereNotNull('extra_ingredients')
+            ->get()
+            ->filter(fn ($o) => collect($o->extra_ingredients)->contains(fn ($e) => (int) ($e['ingredient_id'] ?? 0) === $ingredient->id))
+            ->map(fn ($o) => 'pilihan ' . $o->name);
+
+        return $menu->merge($pilihan)->values()->all();
     }
 
     public static function getPages(): array
