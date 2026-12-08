@@ -51,18 +51,12 @@ class IngredientResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label('Nama bahan')->required()->maxLength(255),
-            Select::make('unit')->label('Satuan')->required()
-                ->options(function (?Ingredient $record) {
-                    $opsi = ['g' => 'g', 'ml' => 'ml', 'pcs' => 'pcs', 'porsi' => 'porsi'];
-
-                    // Satuan lama yang sudah tersimpan (misalnya lembar) tetap muncul
-                    if ($record?->unit && ! isset($opsi[$record->unit])) {
-                        $opsi[$record->unit] = $record->unit;
-                    }
-
-                    return $opsi;
-                })
-                ->live(),
+            TextInput::make('unit')->label('Satuan')->required()->maxLength(20)
+                ->datalist(['g', 'ml', 'pcs', 'porsi', 'lembar', 'butir', 'bungkus', 'botol', 'sachet', 'buah'])
+                ->placeholder('Pilih dari saran atau ketik sendiri')
+                ->helperText('Ketik satuan apa saja, misalnya "kaleng". Stok, resep, dan harga memakai satuan ini.')
+                ->dehydrateStateUsing(fn ($state) => mb_strtolower(trim((string) $state)))
+                ->live(onBlur: true),
             // Hanya saat tambah bahan baru, untuk bahan yang dibeli per kg atau per liter
             Toggle::make('per_besar')
                 ->label(fn ($get) => $get('unit') === 'ml' ? 'Harga saya per liter (bukan per ml)' : 'Harga saya per kg (bukan per gram)')
