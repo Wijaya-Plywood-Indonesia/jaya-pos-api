@@ -6,6 +6,8 @@ use App\Filament\Resources\Ingredients\Pages\ManageIngredients;
 use App\Models\Ingredient;
 use App\Models\Option;
 use App\Models\Recipe;
+use App\Models\StockMovement;
+use App\Models\User;
 use App\Services\StockService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -49,10 +51,24 @@ class IngredientResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label('Nama bahan')->required()->maxLength(255),
-            Select::make('unit')->label('Satuan')->required()
-                ->options(['g' => 'g', 'ml' => 'ml', 'pcs' => 'pcs', 'porsi' => 'porsi']),
-            TextInput::make('cost_per_unit')->label('Harga per satuan')
-                ->numeric()->minValue(0)->required()->prefix('Rp'),
+            Select::make('unit')->label('Satuan stok & resep')->required()
+                ->options(['g' => 'g (gram)', 'ml' => 'ml (mililiter)', 'pcs' => 'pcs', 'porsi' => 'porsi'])
+                ->live()
+                ->helperText('Stok dan resep dihitung dalam satuan kecil ini. Beli per kg atau liter? Pilih g atau ml, lalu isi harga per kg/liter di bawah.'),
+            Select::make('price_basis')->label('Harga di bawah adalah harga untuk')
+                ->options(fn ($get) => match ($get('unit')) {
+                    'g' => ['1' => '1 g', '1000' => '1 kg (1000 g)'],
+                    'ml' => ['1' => '1 ml', '1000' => '1 liter (1000 ml)'],
+                    default => ['1' => '1 ' . ($get('unit') ?: 'satuan')],
+                })
+                ->default('1')
+                ->required()
+                ->live()
+                ->dehydrated(false),
+            TextInput::make('cost_per_unit')->label('Harga')
+                ->numeric()->minValue(0)->required()->prefix('Rp')
+                ->helperText('Otomatis dikonversi ke harga per satuan kecil saat disimpan.')
+                ->dehydrateStateUsing(fn ($state, $get) => round((float) $state / max(1, (float) ($get('price_basis') ?: 1)), 4)),
             TextInput::make('min_stock')->label('Stok minimum')
                 ->numeric()->minValue(0)->default(0)
                 ->helperText('Di bawah angka ini, bahan ditandai Menipis di aplikasi kasir.'),
@@ -85,6 +101,26 @@ class IngredientResource extends Resource
             ])
             ->defaultSort('name')
             ->recordActions([
+                // Riwayat stok masuk, keluar, dan perubahan harga rata-rata
+                Action::make('riwayat')
+                    ->label('Riwayat')
+                    ->icon('heroicon-o-clock')
+                    ->color('gray')
+                    ->modalHeading(fn (Ingredient $record) => 'Riwayat ' . $record->name)
+                    ->modalWidth('5xl')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Tutup')
+                    ->modalContent(function (Ingredient $record) {
+                        $rows = StockMovement::where('ingredient_id', $record->id)
+                            ->latest('id')->limit(60)->get();
+                        $users = User::whereIn('id', $rows->pluck('created_by')->filter()->unique())->pluck('name', 'id');
+
+                        return view('filament.ingredient-history', [
+                            'ingredient' => $record,
+                            'rows' => $rows,
+                            'users' => $users,
+                        ]);
+                    }),
                 // Menambah stok dan mencatatnya sebagai pembelian (biaya)
                 Action::make('restock')
                     ->label('Beli stok')

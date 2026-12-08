@@ -25,6 +25,6 @@ class CreateProduct extends CreateRecord
             return MulaiBerjualan::getUrl();
         }
 
-        return parent::getRedirectUrl();
+        return $this->getResource()::getUrl('index');
     }
 }

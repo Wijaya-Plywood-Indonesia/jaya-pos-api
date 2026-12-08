@@ -144,6 +144,8 @@ class StockService
     ): Purchase {
         return DB::transaction(function () use ($ingredient, $quantity, $userId, $outletId, $note, $totalPrice) {
             $oldCost = (float) $ingredient->cost_per_unit;
+            $stockNow = (float) $ingredient->current_stock;
+            $auto = null;
 
             if ($totalPrice !== null && $quantity > 0) {
                 $unitCost = round($totalPrice / $quantity, 2);
@@ -154,6 +156,14 @@ class StockService
                 $average = ($stockBefore * $oldCost + $quantity * $unitCost) / ($stockBefore + $quantity);
 
                 $ingredient->update(['cost_per_unit' => round($average, 2)]);
+
+                $fmt = fn (float $n) => rtrim(rtrim(number_format($n, 2, ',', '.'), '0'), ',');
+                $u = $ingredient->unit;
+                $auto = 'Beli ' . $fmt($quantity) . ' ' . $u . ' seharga Rp ' . $fmt($unitCost) . '/' . $u
+                    . '. Harga rata-rata Rp ' . $fmt($oldCost) . ' menjadi Rp ' . $fmt(round($average, 2)) . '/' . $u
+                    . ($stockBefore > 0
+                        ? ' (stok lama ' . $fmt($stockBefore) . ' ' . $u . ' x Rp ' . $fmt($oldCost) . ' dirata-rata dengan pembelian ini)'
+                        : ' (stok lama kosong, jadi memakai harga beli)');
             } else {
                 $unitCost = $oldCost;
                 $total = (int) round($quantity * $unitCost);
@@ -184,7 +194,7 @@ class StockService
                 'unit_cost' => $unitCost,
                 'reference_type' => 'purchase',
                 'reference_id' => (string) $purchase->id,
-                'note' => $note,
+                'note' => \Illuminate\Support\Str::limit(trim(($auto ?? '') . ($note ? ' Catatan: ' . $note : '')), 480, '') ?: null,
                 'created_by' => $userId,
             ]);
 

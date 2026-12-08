@@ -28,7 +28,7 @@ class EditProduct extends EditRecord
             return MulaiBerjualan::getUrl();
         }
 
-        return parent::getRedirectUrl();
+        return $this->getResource()::getUrl('index');
     }
 
     protected function getHeaderActions(): array

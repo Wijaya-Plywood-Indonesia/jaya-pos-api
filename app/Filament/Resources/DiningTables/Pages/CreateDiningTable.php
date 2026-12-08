@@ -8,4 +8,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateDiningTable extends CreateRecord
 {
     protected static string $resource = DiningTableResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }

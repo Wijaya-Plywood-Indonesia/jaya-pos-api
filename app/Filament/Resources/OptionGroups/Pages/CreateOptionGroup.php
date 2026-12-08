@@ -8,4 +8,9 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateOptionGroup extends CreateRecord
 {
     protected static string $resource = OptionGroupResource::class;
+
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
 }
