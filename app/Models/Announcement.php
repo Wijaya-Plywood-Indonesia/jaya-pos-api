@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\Cache;
 // Pengumuman dari super admin yang tampil di panel semua owner dan manager.
 class Announcement extends Model
 {
-    public const CACHE_KEY = 'announcements.active';
+    // Kunci baru (v2): isi cache sekarang array biasa, bukan objek Eloquent
+    public const CACHE_KEY = 'announcements.active.v2';
 
     protected $guarded = [];
 
@@ -33,9 +34,27 @@ class Announcement extends Model
             ->where(fn (Builder $q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()));
     }
 
-    /** Pengumuman yang sedang tampil, untuk banner. */
+    /**
+     * Pengumuman yang sedang tampil, untuk banner. Yang disimpan di cache hanya array biasa
+     * (Laravel tidak mau memulihkan objek Eloquent dari cache).
+     *
+     * @return \Illuminate\Support\Collection<int, object>
+     */
     public static function currentlyActive()
     {
-        return Cache::remember(self::CACHE_KEY, 60, fn () => static::active()->latest()->limit(3)->get());
+        $rows = Cache::remember(self::CACHE_KEY, 60, fn () => static::active()
+            ->latest()
+            ->limit(3)
+            ->get()
+            ->map(fn (Announcement $a) => [
+                'id' => $a->id,
+                'title' => $a->title,
+                'message' => $a->message,
+                'level' => $a->level,
+                'ts' => $a->updated_at?->timestamp,
+            ])
+            ->all());
+
+        return collect($rows)->map(fn (array $r) => (object) $r);
     }
 }

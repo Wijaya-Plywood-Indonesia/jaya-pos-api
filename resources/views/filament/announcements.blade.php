@@ -11,14 +11,15 @@
     }" style="display:flex;flex-direction:column;gap:10px;margin:16px 0">
     @foreach ($items as $a)
         @php($c = $palette[$a->level] ?? $palette['info'])
-        <div x-show="!hidden.includes({{ $a->id }}.toString() + '-{{ $a->updated_at?->timestamp }}')" x-cloak
+        @php($key = $a->id . '-' . $a->ts)
+        <div x-show="!hidden.includes('{{ $key }}')" x-cloak
              style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;background:{{ $c['bg'] }};border:1px solid {{ $c['bd'] }};color:{{ $c['tx'] }};border-radius:12px;padding:12px 16px;font-size:14px;line-height:1.5">
             <div>
                 <strong>{{ $a->title }}</strong>
                 @if ($a->message)<div style="margin-top:2px">{{ $a->message }}</div>@endif
             </div>
             <button type="button" aria-label="Tutup"
-                    x-on:click="hide({{ $a->id }}.toString() + '-{{ $a->updated_at?->timestamp }}')"
+                    x-on:click="hide('{{ $key }}')"
                     style="background:none;border:0;cursor:pointer;font-size:20px;line-height:1;color:inherit;opacity:.6">&times;</button>
         </div>
     @endforeach
