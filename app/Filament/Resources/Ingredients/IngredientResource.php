@@ -51,24 +51,30 @@ class IngredientResource extends Resource
     {
         return $schema->components([
             TextInput::make('name')->label('Nama bahan')->required()->maxLength(255),
-            Select::make('unit')->label('Satuan stok & resep')->required()
-                ->options(['g' => 'g (gram)', 'ml' => 'ml (mililiter)', 'pcs' => 'pcs', 'porsi' => 'porsi'])
-                ->live()
-                ->helperText('Stok dan resep dihitung dalam satuan kecil ini. Beli per kg atau liter? Pilih g atau ml, lalu isi harga per kg/liter di bawah.'),
-            Select::make('price_basis')->label('Harga di bawah adalah harga untuk')
-                ->options(fn ($get) => match ($get('unit')) {
-                    'g' => ['1' => '1 g', '1000' => '1 kg (1000 g)'],
-                    'ml' => ['1' => '1 ml', '1000' => '1 liter (1000 ml)'],
-                    default => ['1' => '1 ' . ($get('unit') ?: 'satuan')],
+            Select::make('unit')->label('Satuan')->required()
+                ->options(function (?Ingredient $record) {
+                    $opsi = ['g' => 'g', 'ml' => 'ml', 'pcs' => 'pcs', 'porsi' => 'porsi'];
+
+                    // Satuan lama yang sudah tersimpan (misalnya lembar) tetap muncul
+                    if ($record?->unit && ! isset($opsi[$record->unit])) {
+                        $opsi[$record->unit] = $record->unit;
+                    }
+
+                    return $opsi;
                 })
-                ->default('1')
-                ->required()
+                ->live(),
+            // Hanya saat tambah bahan baru, untuk bahan yang dibeli per kg atau per liter
+            Toggle::make('per_besar')
+                ->label(fn ($get) => $get('unit') === 'ml' ? 'Harga saya per liter (bukan per ml)' : 'Harga saya per kg (bukan per gram)')
+                ->helperText('Aktifkan bila harga di bawah adalah harga per kg atau liter. Stok dan resep tetap dalam gram atau ml, harga dikonversi otomatis.')
+                ->default(false)
                 ->live()
-                ->dehydrated(false),
-            TextInput::make('cost_per_unit')->label('Harga')
+                ->dehydrated(false)
+                ->visible(fn ($get, string $operation) => $operation === 'create' && in_array($get('unit'), ['g', 'ml'], true)),
+            TextInput::make('cost_per_unit')
+                ->label(fn ($get) => $get('per_besar') ? ($get('unit') === 'ml' ? 'Harga per liter' : 'Harga per kg') : 'Harga per satuan')
                 ->numeric()->minValue(0)->required()->prefix('Rp')
-                ->helperText('Otomatis dikonversi ke harga per satuan kecil saat disimpan.')
-                ->dehydrateStateUsing(fn ($state, $get) => round((float) $state / max(1, (float) ($get('price_basis') ?: 1)), 4)),
+                ->dehydrateStateUsing(fn ($state, $get) => $get('per_besar') ? round((float) $state / 1000, 4) : $state),
             TextInput::make('min_stock')->label('Stok minimum')
                 ->numeric()->minValue(0)->default(0)
                 ->helperText('Di bawah angka ini, bahan ditandai Menipis di aplikasi kasir.'),
