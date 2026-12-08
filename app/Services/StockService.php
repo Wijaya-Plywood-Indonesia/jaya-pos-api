@@ -126,17 +126,38 @@ class StockService
         }
     }
 
-    /** Beli stok: menambah stok, mencatat pembelian (biaya), dan satu baris buku besar. */
+    /**
+     * Beli stok: menambah stok, mencatat pembelian (biaya), dan satu baris buku besar.
+     *
+     * Bila $totalPrice (total uang yang dibayar) diisi, harga per satuan bahan dihitung ulang sebagai
+     * rata-rata tertimbang antara stok yang masih ada (berharga lama) dan stok yang baru dibeli:
+     *   harga baru = (stok lama x harga lama + jumlah beli x harga beli) / (stok lama + jumlah beli)
+     * Bila kosong, harga bahan tidak berubah (perilaku lama).
+     */
     public function restock(
         Ingredient $ingredient,
         float $quantity,
         int $userId,
         ?int $outletId = null,
         ?string $note = null,
+        ?float $totalPrice = null,
     ): Purchase {
-        return DB::transaction(function () use ($ingredient, $quantity, $userId, $outletId, $note) {
-            $unitCost = (float) $ingredient->cost_per_unit;
-            $total = (int) round($quantity * $unitCost);
+        return DB::transaction(function () use ($ingredient, $quantity, $userId, $outletId, $note, $totalPrice) {
+            $oldCost = (float) $ingredient->cost_per_unit;
+
+            if ($totalPrice !== null && $quantity > 0) {
+                $unitCost = round($totalPrice / $quantity, 2);
+                $total = (int) round($totalPrice);
+
+                // Stok minus atau harga lama 0 tidak ikut dihitung: harga baru langsung dipakai
+                $stockBefore = $oldCost > 0 ? max(0.0, (float) $ingredient->current_stock) : 0.0;
+                $average = ($stockBefore * $oldCost + $quantity * $unitCost) / ($stockBefore + $quantity);
+
+                $ingredient->update(['cost_per_unit' => round($average, 2)]);
+            } else {
+                $unitCost = $oldCost;
+                $total = (int) round($quantity * $unitCost);
+            }
 
             $purchase = Purchase::withoutGlobalScopes()->create([
                 'cafe_id' => $ingredient->cafe_id,

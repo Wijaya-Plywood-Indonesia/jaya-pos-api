@@ -21,8 +21,6 @@ use UnitEnum;
 
 class IngredientResource extends Resource
 {
-    use \App\Filament\Concerns\HidesFromSuperAdminNav;
-
     protected static ?string $model = Ingredient::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
@@ -67,7 +65,7 @@ class IngredientResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Bahan')->searchable()->sortable()->weight('bold'),
                 TextColumn::make('unit')->label('Satuan'),
-                TextColumn::make('cost_per_unit')->label('Harga/satuan')
+                TextColumn::make('cost_per_unit')->label('Harga rata-rata/satuan')
                     ->formatStateUsing(fn ($state) => 'Rp ' . number_format((float) $state, 0, ',', '.')),
                 TextColumn::make('current_stock')->label('Stok')->numeric(decimalPlaces: 1),
                 TextColumn::make('min_stock')->label('Minimum')->numeric(decimalPlaces: 1),
@@ -91,14 +89,22 @@ class IngredientResource extends Resource
                     ->icon('heroicon-o-plus-circle')
                     ->color('success')
                     ->modalHeading(fn (Ingredient $record) => 'Beli stok ' . $record->name)
+                    ->modalDescription(fn (Ingredient $record) => 'Stok sekarang ' . rtrim(rtrim(number_format((float) $record->current_stock, 3, ',', '.'), '0'), ',') . ' ' . $record->unit
+                        . ', harga rata-rata Rp ' . number_format((float) $record->cost_per_unit, 0, ',', '.') . '/' . $record->unit . '.')
                     ->schema(fn (Ingredient $record) => [
                         TextInput::make('quantity')
                             ->label('Jumlah dibeli')
                             ->numeric()
                             ->required()
                             ->minValue(0.001)
-                            ->suffix($record->unit)
-                            ->helperText('Biaya dihitung dari harga per satuan bahan ini dan dicatat sebagai pengeluaran.'),
+                            ->suffix($record->unit),
+                        TextInput::make('total_price')
+                            ->label('Total harga beli')
+                            ->numeric()
+                            ->minValue(0)
+                            ->prefix('Rp')
+                            ->placeholder('Contoh: 22000')
+                            ->helperText('Isi sesuai uang yang dibayar. Harga per satuan bahan akan dirata-rata dengan stok yang masih ada, jadi HPP menu tetap wajar walau harga beli berubah. Kosongkan bila harganya tidak berubah.'),
                         TextInput::make('note')->label('Catatan')->maxLength(200),
                     ])
                     ->action(function (Ingredient $record, array $data) {
@@ -108,6 +114,7 @@ class IngredientResource extends Resource
                             auth()->id(),
                             auth()->user()?->outlet_id,
                             $data['note'] ?? null,
+                            filled($data['total_price'] ?? null) ? (float) $data['total_price'] : null,
                         );
 
                         Notification::make()->title('Stok ' . $record->name . ' bertambah')->success()->send();

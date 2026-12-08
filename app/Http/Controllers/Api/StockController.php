@@ -26,6 +26,7 @@ class StockController extends Controller
         $data = $request->validate([
             'ingredient_id' => ['required', 'integer'],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:100000000'],
+            'total_price' => ['nullable', 'numeric', 'min:0', 'max:100000000000'],
             'note' => ['nullable', 'string', 'max:200'],
         ]);
 
@@ -44,6 +45,7 @@ class StockController extends Controller
             $user->id,
             $user->outlet_id,
             $data['note'] ?? null,
+            isset($data['total_price']) ? (float) $data['total_price'] : null,
         );
 
         return response()->json([

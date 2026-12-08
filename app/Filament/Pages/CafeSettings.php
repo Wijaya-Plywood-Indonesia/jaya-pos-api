@@ -73,13 +73,18 @@ class CafeSettings extends Page
                             ->maxLength(255)
                             ->live(debounce: 400)
                             ->columnSpanFull(),
+                        // Angka 0 tampil sebagai placeholder (kolom kosong = 0), jadi tidak perlu menghapus 0 dulu
                         TextInput::make('tax_percent')
                             ->label('Pajak / PPN (%)')
-                            ->numeric()->minValue(0)->maxValue(100)->required()
+                            ->numeric()->minValue(0)->maxValue(100)
+                            ->placeholder('0')
+                            ->formatStateUsing(fn ($state) => (float) $state == 0.0 ? null : (float) $state)
                             ->live(debounce: 400),
                         TextInput::make('service_percent')
                             ->label('Service charge (%)')
-                            ->numeric()->minValue(0)->maxValue(100)->required()
+                            ->numeric()->minValue(0)->maxValue(100)
+                            ->placeholder('0')
+                            ->formatStateUsing(fn ($state) => (float) $state == 0.0 ? null : (float) $state)
                             ->live(debounce: 400),
                         Select::make('rounding')
                             ->label('Pembulatan')
@@ -101,10 +106,21 @@ class CafeSettings extends Page
     {
         $state = $this->form->getState();
 
+        // Kolom pajak dan service yang dikosongkan berarti 0
+        $state['tax_percent'] = (float) ($state['tax_percent'] ?? 0);
+        $state['service_percent'] = (float) ($state['service_percent'] ?? 0);
+
+        $firstTime = $this->cafe()->settings_confirmed_at === null;
+
         // settings_confirmed_at menandai bahwa owner sudah menekan Simpan (untuk daftar langkah awal)
         $this->cafe()->update(Arr::only($state, self::FIELDS) + ['settings_confirmed_at' => now()]);
 
         Notification::make()->title('Pengaturan disimpan')->success()->send();
+
+        // Pertama kali menyimpan: kembali ke daftar langkah awal supaya langkahnya tercentang
+        if ($firstTime && MulaiBerjualan::remaining() > 0) {
+            $this->redirect(MulaiBerjualan::getUrl());
+        }
     }
 
     public function cafe(): Cafe
