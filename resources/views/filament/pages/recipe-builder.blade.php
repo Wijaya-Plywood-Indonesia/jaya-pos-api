@@ -37,7 +37,9 @@
                                 <td>{{ (float) $row->quantity }} {{ $unit }}</td>
                                 <td>Rp {{ $this->rp($cost) }}/{{ $unit }}</td>
                                 <td>Rp {{ $this->rp($row->quantity * $cost) }}</td>
-                                <td style="text-align:right">
+                                <td style="text-align:right; white-space:nowrap">
+                                    <x-filament::link tag="button" color="gray" wire:click="mountAction('editRow', { recipe: {{ $row->id }} })">Ubah</x-filament::link>
+                                    &nbsp;&nbsp;
                                     <x-filament::link tag="button" color="danger" wire:click="removeRow({{ $row->id }})"
                                         wire:confirm="Hapus bahan ini dari resep?">Hapus</x-filament::link>
                                 </td>

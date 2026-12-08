@@ -76,6 +76,62 @@ class RecipeBuilder extends Page
         ];
     }
 
+    /**
+     * Ubah satu baris resep: takaran per porsi, dan harga per satuan bahannya.
+     * Harga adalah milik bahan, jadi perubahannya berlaku untuk semua menu yang memakai bahan itu.
+     */
+    public function editRowAction(): Action
+    {
+        return Action::make('editRow')
+            ->modalHeading('Ubah bahan resep')
+            ->modalSubmitActionLabel('Simpan')
+            ->fillForm(function (array $arguments) {
+                $recipe = $this->recipeFor($arguments['recipe'] ?? 0);
+
+                return [
+                    'quantity' => (float) $recipe->quantity,
+                    'cost_per_unit' => (float) ($recipe->ingredient?->cost_per_unit ?? 0),
+                ];
+            })
+            ->schema(function (array $arguments) {
+                $recipe = $this->recipeFor($arguments['recipe'] ?? 0);
+                $name = $recipe->ingredient?->name ?? 'bahan ini';
+
+                return [
+                    TextInput::make('quantity')
+                        ->label('Takaran per porsi untuk ' . $name)
+                        ->numeric()->gt(0)->required()
+                        ->suffix($recipe->ingredient?->unit),
+                    TextInput::make('cost_per_unit')
+                        ->label('Harga per satuan')
+                        ->numeric()->minValue(0)->required()->prefix('Rp')
+                        ->helperText('Mengubah harga juga mengubah HPP semua menu yang memakai ' . $name . '.'),
+                ];
+            })
+            ->action(function (array $data, array $arguments) {
+                $recipe = $this->recipeFor($arguments['recipe'] ?? 0);
+
+                $recipe->update(['quantity' => $data['quantity']]);
+
+                // Ingredient::findOrFail lewat global scope cafe: tidak bisa menyentuh data cafe lain
+                if ($recipe->ingredient && (float) $recipe->ingredient->cost_per_unit !== (float) $data['cost_per_unit']) {
+                    $recipe->ingredient->update(['cost_per_unit' => $data['cost_per_unit']]);
+                }
+
+                Notification::make()->title('Resep diperbarui')->success()->send();
+            });
+    }
+
+    /** Baris resep milik menu yang sedang dipilih (menu sudah dibatasi ke cafe user). */
+    protected function recipeFor(int|string $recipeId): Recipe
+    {
+        $product = Product::findOrFail($this->productId);
+
+        return Recipe::where('product_id', $product->id)
+            ->with('ingredient')
+            ->findOrFail($recipeId);
+    }
+
     public function products()
     {
         return Product::query()->orderBy('sort_order')->get(['id', 'name']);
