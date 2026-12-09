@@ -20,10 +20,14 @@ class DiningTablesTable
                     ->badge()
                     ->color('gray')
                     ->visible(fn () => ! auth()->user()?->cafe_id),
-                TextColumn::make('name')->label('Meja')->searchable()->sortable(),
+                TextColumn::make('name')->label('Meja')->searchable()
+                    // Urutan natural: Meja 2 sebelum Meja 10
+                    ->sortable(query: fn ($query, string $direction) => $query
+                        ->orderByRaw('LENGTH(name) ' . $direction)
+                        ->orderBy('name', $direction)),
                 TextColumn::make('capacity')->label('Kapasitas')->placeholder('-'),
             ])
-            ->defaultSort('name')
+            ->defaultSort(fn ($query) => $query->orderByRaw('LENGTH(name)')->orderBy('name'))
             ->emptyStateHeading('Belum ada meja')
             ->emptyStateDescription('Cafe tanpa nomor meja? Biarkan kosong, kasir tidak akan melihat pilihan meja.')
             ->recordActions([
