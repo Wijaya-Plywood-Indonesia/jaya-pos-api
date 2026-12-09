@@ -13,9 +13,11 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -25,6 +27,9 @@ use UnitEnum;
 
 class IngredientResource extends Resource
 {
+    /** Satuan yang tampil sebagai pilihan tetap. */
+    public const SATUAN = ['g', 'ml', 'pcs', 'porsi', 'lembar'];
+
     protected static ?string $model = Ingredient::class;
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-archive-box';
@@ -49,31 +54,65 @@ class IngredientResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return $schema->components([
-            TextInput::make('name')->label('Nama bahan')->required()->maxLength(255),
-            TextInput::make('unit')->label('Satuan')->required()->maxLength(20)
-                ->datalist(['g', 'ml', 'pcs', 'porsi', 'lembar', 'butir', 'bungkus', 'botol', 'sachet', 'buah'])
-                ->placeholder('Pilih dari saran atau ketik sendiri')
-                ->helperText('Ketik satuan apa saja, misalnya "kaleng". Stok, resep, dan harga memakai satuan ini.')
-                ->dehydrateStateUsing(fn ($state) => mb_strtolower(trim((string) $state)))
-                ->live(onBlur: true),
-            // Hanya saat tambah bahan baru, untuk bahan yang dibeli per kg atau per liter
-            Toggle::make('per_besar')
-                ->label(fn ($get) => $get('unit') === 'ml' ? 'Harga saya per liter (bukan per ml)' : 'Harga saya per kg (bukan per gram)')
-                ->helperText('Aktifkan bila harga di bawah adalah harga per kg atau liter. Stok dan resep tetap dalam gram atau ml, harga dikonversi otomatis.')
-                ->default(false)
+        return $schema->columns(1)->components([
+            TextInput::make('name')->label('Nama bahan')->required()->maxLength(255)
+                ->placeholder('Contoh: Gula pasir, Susu cair, Cup'),
+
+            ToggleButtons::make('unit')->label('Satuan stok')->required()
+                ->inline()
+                ->options(['g' => 'Gram', 'ml' => 'Mililiter', 'pcs' => 'Pcs', 'porsi' => 'Porsi', 'lembar' => 'Lembar', 'lainnya' => 'Lainnya'])
+                // Satuan lama di luar pilihan (misalnya butir) tampil sebagai Lainnya
+                ->formatStateUsing(fn ($state) => blank($state) || in_array($state, self::SATUAN, true) ? $state : 'lainnya')
+                ->dehydrateStateUsing(fn ($state, $get) => $state === 'lainnya' ? mb_strtolower(trim((string) $get('unit_custom'))) : $state)
+                ->helperText('Satuan terkecil untuk stok dan resep. Bahan yang dibeli per kg atau liter tetap pilih Gram atau Mililiter.')
+                ->live(),
+            TextInput::make('unit_custom')->label('Nama satuan')
+                ->placeholder('Contoh: kaleng')
+                ->maxLength(20)
+                ->required(fn ($get) => $get('unit') === 'lainnya')
+                ->visible(fn ($get) => $get('unit') === 'lainnya')
+                ->dehydrated(false)
+                ->afterStateHydrated(function ($component, ?Ingredient $record) {
+                    if ($record && ! in_array($record->unit, self::SATUAN, true)) {
+                        $component->state($record->unit);
+                    }
+                }),
+
+            // Harga: pilihan "per kg/liter" tepat di atas kolom harga supaya jelas
+            ToggleButtons::make('harga_per')->label('Harga yang akan Anda isi')
+                ->inline()
+                ->options(fn ($get) => $get('unit') === 'ml'
+                    ? ['1' => 'Per ml', '1000' => 'Per liter']
+                    : ['1' => 'Per gram', '1000' => 'Per kg'])
+                ->default('1')
                 ->live()
                 ->dehydrated(false)
-                ->visible(fn ($get, string $operation) => $operation === 'create' && in_array($get('unit'), ['g', 'ml'], true)),
+                ->visible(fn ($get) => in_array($get('unit'), ['g', 'ml'], true)),
             TextInput::make('cost_per_unit')
-                ->label(fn ($get) => $get('per_besar') ? ($get('unit') === 'ml' ? 'Harga per liter' : 'Harga per kg') : 'Harga per satuan')
+                ->label('Harga beli')
                 ->numeric()->minValue(0)->required()->prefix('Rp')
-                ->dehydrateStateUsing(fn ($state, $get) => $get('per_besar') ? round((float) $state / 1000, 4) : $state),
+                ->placeholder('0')
+                ->live(onBlur: true)
+                ->helperText(function ($get) {
+                    $price = (float) ($get('cost_per_unit') ?: 0);
+                    $unit = $get('unit');
+
+                    if ($price > 0 && (string) $get('harga_per') === '1000' && in_array($unit, ['g', 'ml'], true)) {
+                        $fmt = rtrim(rtrim(number_format($price / 1000, 2, ',', '.'), '0'), ',');
+
+                        return 'Disimpan sebagai Rp ' . $fmt . ' per ' . ($unit === 'ml' ? 'ml' : 'gram') . '.';
+                    }
+
+                    return 'Harga ini dipakai untuk menghitung HPP menu. Bisa berubah otomatis saat Isi stok.';
+                })
+                ->dehydrateStateUsing(fn ($state, $get) => (string) $get('harga_per') === '1000' ? round((float) $state / 1000, 4) : $state),
+
             TextInput::make('min_stock')->label('Stok minimum')
                 ->numeric()->minValue(0)->default(0)
+                ->suffix(fn ($get) => $get('unit') === 'lainnya' ? ($get('unit_custom') ?: '') : ($get('unit') ?: ''))
                 ->helperText('Di bawah angka ini, bahan ditandai Menipis di aplikasi kasir.'),
-            Toggle::make('is_sweetener')->label('Bahan pemanis')
-                ->helperText('Aktifkan untuk gula atau sirup. Pemakaiannya ikut berkurang atau hilang saat kasir memilih Less Sugar atau No Sugar.'),
+            Toggle::make('is_sweetener')->label('Bahan pemanis (gula atau sirup)')
+                ->helperText('Pemakaiannya ikut berkurang atau hilang saat kasir memilih Less Sugar atau No Sugar.'),
         ]);
     }
 
@@ -123,36 +162,84 @@ class IngredientResource extends Resource
                     }),
                 // Menambah stok dan mencatatnya sebagai pembelian (biaya)
                 Action::make('restock')
-                    ->label('Beli stok')
+                    ->label('Isi stok')
                     ->icon('heroicon-o-plus-circle')
                     ->color('success')
-                    ->modalHeading(fn (Ingredient $record) => 'Beli stok ' . $record->name)
+                    ->modalHeading(fn (Ingredient $record) => 'Isi stok ' . $record->name)
+                    ->modalSubmitActionLabel('Tambah stok')
                     ->modalDescription(fn (Ingredient $record) => 'Stok sekarang ' . rtrim(rtrim(number_format((float) $record->current_stock, 3, ',', '.'), '0'), ',') . ' ' . $record->unit
-                        . ', harga rata-rata Rp ' . number_format((float) $record->cost_per_unit, 0, ',', '.') . '/' . $record->unit . '.')
+                        . ', harga rata-rata Rp ' . rtrim(rtrim(number_format((float) $record->cost_per_unit, 2, ',', '.'), '0'), ',') . '/' . $record->unit . '.')
                     ->schema(fn (Ingredient $record) => [
+                        // Bahan gram atau ml boleh dibeli dalam kg atau liter
+                        ToggleButtons::make('qty_unit')
+                            ->label('Jumlah dihitung dalam')
+                            ->inline()
+                            ->options(fn () => $record->unit === 'ml'
+                                ? ['1' => 'ml', '1000' => 'liter']
+                                : ['1' => 'g', '1000' => 'kg'])
+                            ->default('1')
+                            ->live()
+                            ->visible(in_array($record->unit, ['g', 'ml'], true)),
                         TextInput::make('quantity')
-                            ->label('Jumlah dibeli')
+                            ->label('Jumlah yang ditambahkan')
                             ->numeric()
                             ->required()
                             ->minValue(0.001)
-                            ->suffix($record->unit),
-                        TextInput::make('total_price')
-                            ->label('Total harga beli')
+                            ->suffix(fn ($get) => self::namaSatuan($record->unit, (string) ($get('qty_unit') ?: '1')))
+                            ->live(onBlur: true),
+                        Radio::make('price_mode')
+                            ->label('Harga yang Anda isi di bawah adalah')
+                            ->options(fn ($get) => [
+                                'per_unit' => 'Harga per ' . self::namaSatuan($record->unit, (string) ($get('qty_unit') ?: '1')),
+                                'total' => 'Total belanja (seluruh jumlah di atas)',
+                            ])
+                            ->default('per_unit')
+                            ->live(),
+                        TextInput::make('price')
+                            ->label(fn ($get) => $get('price_mode') === 'total' ? 'Total belanja' : 'Harga per ' . self::namaSatuan($record->unit, (string) ($get('qty_unit') ?: '1')))
                             ->numeric()
                             ->minValue(0)
                             ->prefix('Rp')
-                            ->placeholder('Contoh: 22000')
-                            ->helperText('Isi sesuai uang yang dibayar. Harga per satuan bahan akan dirata-rata dengan stok yang masih ada, jadi HPP menu tetap wajar walau harga beli berubah. Kosongkan bila harganya tidak berubah.'),
+                            ->live(onBlur: true)
+                            ->helperText(function ($get) use ($record) {
+                                $mult = (float) ($get('qty_unit') ?: 1);
+                                $qty = (float) ($get('quantity') ?: 0);
+                                $price = (float) ($get('price') ?: 0);
+                                $fmt = fn (float $n) => rtrim(rtrim(number_format($n, 2, ',', '.'), '0'), ',');
+
+                                if ($qty <= 0) {
+                                    return 'Kosongkan harga bila tidak berubah. Harga bahan dirata-rata dengan stok yang masih ada.';
+                                }
+
+                                $info = 'Stok bertambah ' . $fmt($qty * $mult) . ' ' . $record->unit . '.';
+
+                                if ($price <= 0) {
+                                    return $info;
+                                }
+
+                                $total = $get('price_mode') === 'total' ? $price : $price * $qty;
+
+                                return $info . ' Total belanja Rp ' . $fmt($total) . ', atau Rp ' . $fmt($total / ($qty * $mult)) . ' per ' . $record->unit . '.';
+                            }),
                         TextInput::make('note')->label('Catatan')->maxLength(200),
                     ])
                     ->action(function (Ingredient $record, array $data) {
+                        $entered = (float) $data['quantity'];
+                        $qty = $entered * (float) ($data['qty_unit'] ?? 1);
+                        $price = filled($data['price'] ?? null) ? (float) $data['price'] : null;
+
+                        // StockService menerima jumlah dalam satuan dasar dan total belanja
+                        $total = $price === null
+                            ? null
+                            : (($data['price_mode'] ?? 'per_unit') === 'total' ? $price : $price * $entered);
+
                         app(StockService::class)->restock(
                             $record,
-                            (float) $data['quantity'],
+                            $qty,
                             auth()->id(),
                             auth()->user()?->outlet_id,
                             $data['note'] ?? null,
-                            filled($data['total_price'] ?? null) ? (float) $data['total_price'] : null,
+                            $total,
                         );
 
                         Notification::make()->title('Stok ' . $record->name . ' bertambah')->success()->send();
@@ -216,6 +303,16 @@ class IngredientResource extends Resource
      *
      * @return array<int, string>
      */
+    /** Nama satuan beli: g/kg atau ml/liter bila dipilih kelipatan 1000. */
+    public static function namaSatuan(string $unit, string $mult): string
+    {
+        if ($mult === '1000') {
+            return $unit === 'ml' ? 'liter' : 'kg';
+        }
+
+        return $unit;
+    }
+
     public static function pemakaian(Ingredient $ingredient): array
     {
         $menu = Recipe::where('ingredient_id', $ingredient->id)
