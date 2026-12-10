@@ -16,6 +16,7 @@ class StockMovement extends Model
     protected $casts = [
         'quantity' => 'float',
         'unit_cost' => 'float',
+        'revisions' => 'array',
     ];
 
     public function ingredient(): BelongsTo

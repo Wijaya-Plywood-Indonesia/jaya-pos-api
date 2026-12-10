@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCafe;
+use App\Observers\DiscountObserver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 
+#[ObservedBy([DiscountObserver::class])]
 class Discount extends Model
 {
     use BelongsToCafe;
@@ -36,7 +39,7 @@ class Discount extends Model
 
         return $query
             ->where('is_active', true)
-            ->where(fn (Builder $q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
-            ->where(fn (Builder $q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now));
+            ->where(fn(Builder $q) => $q->whereNull('starts_at')->orWhere('starts_at', '<=', $now))
+            ->where(fn(Builder $q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', $now));
     }
 }
