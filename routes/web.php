@@ -1,8 +1,10 @@
 <?php
 
+use App\Events\OrderStatusUpdated;
 use App\Http\Controllers\LupaPasswordController;
 use App\Http\Controllers\RegisterCafeController;
 use App\Http\Controllers\VerifikasiEmailController;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
 // Halaman depan
@@ -27,5 +29,29 @@ Route::view('/reset-password/selesai', 'auth.reset-selesai')->name('reset-passwo
 
 // Syarat dan kebijakan privasi (draf, tinjau dulu sebelum dipublikasikan)
 Route::view('/syarat', 'legal', ['type' => 'syarat'])->name('syarat');
-Route::get('/privasi', fn () => response()->file(resource_path('legal/privasi-id.html')))->name('privasi');
-Route::get('/privacy', fn () => response()->file(resource_path('legal/privacy-en.html')))->name('privacy');
+Route::get('/privasi', fn() => response()->file(resource_path('legal/privasi-id.html')))->name('privasi');
+Route::get('/privacy', fn() => response()->file(resource_path('legal/privacy-en.html')))->name('privacy');
+
+
+// Tes Pusher 
+Route::get('/test-pusher', function () {
+    try {
+        Broadcast::channel('orders', fn() => true);
+
+        event(new OrderStatusUpdated(
+            orderId: 999,
+            status: 'test',
+            message: 'Tes koneksi backend Laravel ke Pusher berhasil!'
+        ));
+
+        return response()->json([
+            'status' => 'ok',
+            'message' => 'Event berhasil dikirim ke Pusher.',
+        ]);
+    } catch (\Throwable $e) {
+        return response()->json([
+            'status' => 'error',
+            'message' => $e->getMessage(),
+        ], 500);
+    }
+});

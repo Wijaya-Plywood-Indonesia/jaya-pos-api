@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Discount;
+use App\Observers\DiscountObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -42,5 +44,9 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(40)->by($request->ip()),
             ];
         });
+
+        /** @var class-string<\Illuminate\Database\Eloquent\Model> $discountModel */
+        $discountModel = Discount::class;
+        $discountModel::observe(DiscountObserver::class);
     }
 }
