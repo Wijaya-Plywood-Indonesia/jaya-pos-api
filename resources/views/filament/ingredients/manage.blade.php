@@ -32,9 +32,7 @@
             <!-- Header Halaman -->
             <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-zinc-200/80 pb-5">
                 <div>
-                    <p class="text-xs font-medium uppercase tracking-widest text-zinc-400">Inventori & HPP</p>
                     <h1 class="text-2xl font-semibold tracking-tight text-zinc-950 mt-0.5">Daftar Bahan</h1>
-                    <p class="text-sm text-zinc-500 mt-1">Satuan besar (kg/liter) otomatis dikonversi ke takaran resep (g/ml) secara transparan.</p>
                 </div>
                 <div>
                     <button type="button" onclick="openCreateModal()" class="shadcn-btn-primary gap-1.5">
