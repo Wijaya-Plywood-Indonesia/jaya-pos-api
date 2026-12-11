@@ -198,7 +198,7 @@
 
                 <form onsubmit="handleRestockSubmit(event)" class="space-y-4">
                     <input type="hidden" id="restock_id">
-                    <input type="hidden" id="restock_price_mode" value="per_unit">
+                    <input type="hidden" id="restock_price_mode" value="total">
 
                     <div>
                         <label class="block text-sm font-medium text-zinc-800 mb-1">Jumlah Pembelian <span class="text-red-500">*</span></label>
@@ -212,16 +212,30 @@
                     </div>
 
                     <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label class="text-sm font-medium text-zinc-800">Harga Beli</label>
-                            <div class="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs">
-                                <button type="button" id="mode_per_unit" onclick="setPriceMode('per_unit')" class="px-2.5 py-1 rounded-md bg-white shadow-xs font-medium text-zinc-900">Per <span class="unit-label">kg</span></button>
-                                <button type="button" id="mode_total" onclick="setPriceMode('total')" class="px-2.5 py-1 rounded-md text-zinc-500 hover:text-zinc-900">Total Nota</button>
+                        <div class="space-y-2">
+                            <div class="grid grid-cols-2 p-1 rounded-lg bg-zinc-100 border border-zinc-200/80 text-xs font-medium">
+                                <button type="button" id="mode_per_unit" onclick="setPriceMode('per_unit')" class="py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition">
+                                    Harga per Satuan
+                                </button>
+                                <button type="button" id="mode_total" onclick="setPriceMode('total')" class="py-1.5 px-3 rounded-md bg-white text-zinc-900 shadow-xs transition">
+                                    Total Nota (Struk)
+                                </button>
                             </div>
-                        </div>
-                        <div class="flex">
-                            <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-zinc-200 bg-zinc-50 text-sm text-zinc-500">Rp</span>
-                            <input type="number" step="any" min="0" id="restock_price_input" placeholder="0 (kosongkan jika harga sama)" class="shadcn-input rounded-l-none tabular" oninput="updateRestockPreview()">
+
+                            <div>
+                                <label class="block text-sm font-medium text-zinc-800 mb-1" id="restock_price_label">Total Nota / Struk (Rp)</label>
+                                <div class="flex">
+                                    <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-zinc-200 bg-zinc-50 text-sm text-zinc-500">Rp</span>
+                                    <input type="number" step="any" min="0" id="restock_price_input" placeholder="0 (kosongkan jika harga sama)" class="shadcn-input rounded-none tabular" oninput="updateRestockPreview()">
+                                    <select id="restock_unit_mult" class="border border-l-0 border-zinc-200 rounded-r-lg bg-zinc-100 px-2.5 text-xs font-medium text-zinc-700 outline-hidden" onchange="updateRestockPreview()">
+                                        <option value="1000">per kg</option>
+                                        <option value="1">per g</option>
+                                    </select>
+                                    <span id="restock_total_badge" class="hidden items-center px-3 rounded-r-lg border border-l-0 border-zinc-200 bg-zinc-100 text-xs font-medium text-zinc-600">
+                                        Total Nota
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -294,7 +308,7 @@
 
                 <form onsubmit="handleSaveCorrectedPrice(event)" class="space-y-4">
                     <input type="hidden" id="edit_mov_id">
-                    <input type="hidden" id="edit_mov_mode" value="per_unit">
+                    <input type="hidden" id="edit_mov_mode" value="total">
 
                     <div class="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs space-y-1.5 tabular">
                         <div class="flex justify-between">
@@ -340,14 +354,15 @@
                                     <option value="1000">per kg</option>
                                     <option value="1">per g</option>
                                 </select>
-                                <span id="edit_mov_total_badge" class="hidden inline-flex items-center px-3 rounded-r-lg border border-l-0 border-zinc-200 bg-zinc-100 text-xs font-medium text-zinc-600">
+                                <span id="edit_mov_total_badge" class="hidden items-center px-3 rounded-r-lg border border-l-0 border-zinc-200 bg-zinc-100 text-xs font-medium text-zinc-600">
                                     Total Nota
                                 </span>
+
                             </div>
                         </div>
                     </div>
 
-                    <div class="p-3 rounded-lg bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 space-y-1 tabular" id="edit_mov_preview">-</div>
+                    <div class="hidden" id="edit_mov_preview"></div>
 
                     <div class="flex justify-end gap-2 pt-2 border-t border-zinc-100">
                         <button type="button" onclick="closeModal('editPriceModal')" class="shadcn-btn-outline">Batal</button>
@@ -571,7 +586,7 @@
                 if ((unit === 'g' || unit === 'ml') && Math.abs(qty) >= 1000) {
                     const bigUnit = unit === 'g' ? 'kg' : 'liter';
                     return {
-                        primary: `${fmtNum(qty / 1000, 3)} ${bigUnit}`,
+                        primary: `${fmtNum(qty / 1000, 2)} ${bigUnit}`,
                         secondary: `${fmtNum(qty, 1)} ${unit}`
                     };
                 }
@@ -763,8 +778,9 @@
 
                 const multSelect = document.getElementById('restock_mult');
                 multSelect.innerHTML = getUnitOptionsHtml(item.unit);
+                document.getElementById('restock_unit_mult').innerHTML = getUnitOptionsHtml(item.unit, 'per');
 
-                setPriceMode('per_unit');
+                setPriceMode('total');
                 updateRestockPreview();
                 openModal('restockModal');
             }
@@ -774,13 +790,18 @@
                 const btnUnit = document.getElementById('mode_per_unit');
                 const btnTotal = document.getElementById('mode_total');
 
-                if (mode === 'per_unit') {
-                    btnUnit.className = 'px-2.5 py-1 rounded-md bg-white shadow-xs font-medium text-zinc-900';
-                    btnTotal.className = 'px-2.5 py-1 rounded-md text-zinc-500 hover:text-zinc-900';
-                } else {
-                    btnTotal.className = 'px-2.5 py-1 rounded-md bg-white shadow-xs font-medium text-zinc-900';
-                    btnUnit.className = 'px-2.5 py-1 rounded-md text-zinc-500 hover:text-zinc-900';
-                }
+                const aktif = 'py-1.5 px-3 rounded-md bg-white text-zinc-900 shadow-xs transition';
+                const nonaktif = 'py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition';
+
+                btnUnit.className = mode === 'per_unit' ? aktif : nonaktif;
+                btnTotal.className = mode === 'total' ? aktif : nonaktif;
+
+                document.getElementById('restock_price_label').textContent = mode === 'total' ? 'Total Nota / Struk (Rp)' : 'Harga Satuan (Rp)';
+                const unitSel = document.getElementById('restock_unit_mult');
+                const totalBadge = document.getElementById('restock_total_badge');
+                unitSel.classList.toggle('hidden', mode === 'total');
+                totalBadge.classList.toggle('hidden', mode !== 'total');
+                totalBadge.classList.toggle('inline-flex', mode === 'total');
                 updateRestockPreview();
             }
 
@@ -807,8 +828,9 @@
 
                 const addedBaseQty = qty * mult;
                 const hasNewPrice = rawPriceStr !== '' && !isNaN(priceInput) && priceInput >= 0;
+                const pMult = parseFloat(document.getElementById('restock_unit_mult').value) || 1;
                 const totalBelanja = hasNewPrice ?
-                    (mode === 'total' ? priceInput : priceInput * qty) :
+                    (mode === 'total' ? priceInput : (priceInput / pMult) * addedBaseQty) :
                     (addedBaseQty * item.cost_per_unit);
                 const newUnitCost = addedBaseQty > 0 ? (totalBelanja / addedBaseQty) : item.cost_per_unit;
 
@@ -1018,7 +1040,7 @@
                     `Minimal kuantitas tercatat: ${smartMinQty.primary} (sebagian stok sudah terpakai/diretur).` :
                     'Ubah jika jumlah barang di nota berbeda dengan yang diinput.';
 
-                setEditPriceMode('per_unit');
+                setEditPriceMode('total');
                 openModal('editPriceModal');
             }
 
@@ -1056,6 +1078,7 @@
                     tabTotal.className = 'py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition';
                     multSelect.classList.remove('hidden');
                     totalBadge.classList.add('hidden');
+                    totalBadge.classList.remove('inline-flex');
                     label.textContent = 'Harga Satuan yang Benar (Rp)';
 
                     const mult = parseFloat(multSelect.value) || 1;
@@ -1065,6 +1088,7 @@
                     tabUnit.className = 'py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition';
                     multSelect.classList.add('hidden');
                     totalBadge.classList.remove('hidden');
+                    totalBadge.classList.add('inline-flex');
                     label.textContent = 'Total Nota / Struk yang Benar (Rp)';
 
                     input.value = Math.round(currentBaseQty * mov.unit_cost);
@@ -1113,7 +1137,7 @@
 
                 submitBtn.disabled = false;
                 submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                previewBox.className = 'p-3 rounded-lg bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 space-y-1 tabular';
+                previewBox.className = 'hidden';
 
                 const newBaseUnitCost = mode === 'total' ?
                     (newBaseQty > 0 ? rawPrice / newBaseQty : 0) :
@@ -1138,11 +1162,6 @@
                 const qtyDiffStr = Math.abs(qtyDelta) < 0.0001 ?
                     'tetap' :
                     (qtyDelta > 0 ? `+${formatSmartQty(qtyDelta, item.unit).primary}` : `-${formatSmartQty(Math.abs(qtyDelta), item.unit).primary}`);
-
-                previewBox.innerHTML = `
-                    <div>Transaksi baru: <strong>${smartNewQty.primary}</strong> @ <strong>${smartNewUnit.primary}</strong> (Total nota: <strong>${formatRp(newTotalNota)}</strong>)</div>
-                    <div>Stok saat ini (${qtyDiffStr}): <strong>${smartNewStock.primary}</strong> · HPP rata-rata baru: <strong>${smartNewAvg.primary}</strong></div>
-                `;
             }
 
             // =====================================================================
@@ -1449,7 +1468,9 @@
             function handleRestockSubmit(e) {
                 e.preventDefault();
                 const harga = val('restock_price_input');
-                const total = harga === '' ? null : num('restock_price_input') * (val('restock_price_mode') === 'total' ? 1 : num('restock_qty'));
+                const total = harga === '' ? null : (val('restock_price_mode') === 'total' ?
+                    num('restock_price_input') :
+                    (num('restock_price_input') / (num('restock_unit_mult') || 1)) * num('restock_qty') * num('restock_mult'));
                 kirim('restock', {
                     id: num('restock_id'),
                     qty: num('restock_qty') * num('restock_mult'),
