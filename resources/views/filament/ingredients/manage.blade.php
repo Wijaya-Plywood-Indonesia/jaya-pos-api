@@ -22,6 +22,57 @@
             flex-shrink: 0;
             animation: bahan-spin 0.7s linear infinite;
         }
+
+        @keyframes bahan-shimmer {
+            from {
+                background-position: 100% 0;
+            }
+
+            to {
+                background-position: 0 0;
+            }
+        }
+
+        .sk-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #52525b;
+        }
+
+        .sk-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding: 1rem;
+            background: #fff;
+            border: 1px solid #e4e4e7;
+            border-radius: 0.75rem;
+        }
+
+        .sk-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .sk {
+            display: block;
+            height: 0.875rem;
+            border-radius: 0.375rem;
+            background: linear-gradient(90deg, #d4d4d8 35%, #f4f4f5 50%, #d4d4d8 65%);
+            background-size: 300% 100%;
+            animation: bahan-shimmer 1.3s linear infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sk {
+                animation: none;
+            }
+        }
     </style>
 
     <div class="bahan-scope w-full" wire:ignore>
@@ -198,7 +249,7 @@
 
                 <form onsubmit="handleRestockSubmit(event)" class="space-y-4">
                     <input type="hidden" id="restock_id">
-                    <input type="hidden" id="restock_price_mode" value="per_unit">
+                    <input type="hidden" id="restock_price_mode" value="total">
 
                     <div>
                         <label class="block text-sm font-medium text-zinc-800 mb-1">Jumlah Pembelian <span class="text-red-500">*</span></label>
@@ -212,16 +263,30 @@
                     </div>
 
                     <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label class="text-sm font-medium text-zinc-800">Harga Beli</label>
-                            <div class="inline-flex rounded-lg bg-zinc-100 p-0.5 text-xs">
-                                <button type="button" id="mode_per_unit" onclick="setPriceMode('per_unit')" class="px-2.5 py-1 rounded-md bg-white shadow-xs font-medium text-zinc-900">Per <span class="unit-label">kg</span></button>
-                                <button type="button" id="mode_total" onclick="setPriceMode('total')" class="px-2.5 py-1 rounded-md text-zinc-500 hover:text-zinc-900">Total Nota</button>
+                        <div class="space-y-2">
+                            <div class="grid grid-cols-2 p-1 rounded-lg bg-zinc-100 border border-zinc-200/80 text-xs font-medium">
+                                <button type="button" id="mode_per_unit" onclick="setPriceMode('per_unit')" class="py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition">
+                                    Harga per Satuan
+                                </button>
+                                <button type="button" id="mode_total" onclick="setPriceMode('total')" class="py-1.5 px-3 rounded-md bg-white text-zinc-900 shadow-xs transition">
+                                    Total Nota (Struk)
+                                </button>
                             </div>
-                        </div>
-                        <div class="flex">
-                            <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-zinc-200 bg-zinc-50 text-sm text-zinc-500">Rp</span>
-                            <input type="number" step="any" min="0" id="restock_price_input" placeholder="0 (kosongkan jika harga sama)" class="shadcn-input rounded-l-none tabular" oninput="updateRestockPreview()">
+
+                            <div>
+                                <label class="block text-sm font-medium text-zinc-800 mb-1" id="restock_price_label">Total Nota / Struk (Rp)</label>
+                                <div class="flex">
+                                    <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-zinc-200 bg-zinc-50 text-sm text-zinc-500">Rp</span>
+                                    <input type="number" step="any" min="0" id="restock_price_input" placeholder="0 (kosongkan jika harga sama)" class="shadcn-input rounded-none tabular" oninput="updateRestockPreview()">
+                                    <select id="restock_unit_mult" class="border border-l-0 border-zinc-200 rounded-r-lg bg-zinc-100 px-2.5 text-xs font-medium text-zinc-700 outline-hidden" onchange="updateRestockPreview()">
+                                        <option value="1000">per kg</option>
+                                        <option value="1">per g</option>
+                                    </select>
+                                    <span id="restock_total_badge" class="hidden items-center px-3 rounded-r-lg border border-l-0 border-zinc-200 bg-zinc-100 text-xs font-medium text-zinc-600">
+                                        Total Nota
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -270,7 +335,33 @@
                     </button>
                 </div>
 
-                <!-- Daftar Kartu Mutasi & Jejak Revisi -->
+                <!-- Bar Filter Riwayat (Beli Stok, Stok Opname, Diedit, Dibatalkan) -->
+                <div class="px-5 py-2.5 bg-white border-b border-zinc-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div id="drawer_filter_bar" class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" data-filter="all" onclick="setHistoryFilter('all')" class="filter-tab inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-900 text-white border border-zinc-900 transition">
+                            <span>Semua</span>
+                            <span id="count-all" class="px-1.5 py-0.2 rounded text-[11px] font-semibold bg-white/20 text-white tabular">0</span>
+                        </button>
+                        <button type="button" data-filter="purchase" onclick="setHistoryFilter('purchase')" class="filter-tab inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-50 text-zinc-600 border border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 transition">
+                            <span>Beli Stok</span>
+                            <span id="count-purchase" class="px-1.5 py-0.2 rounded text-[11px] font-semibold bg-zinc-200/70 text-zinc-700 tabular">0</span>
+                        </button>
+                        <button type="button" data-filter="opname" onclick="setHistoryFilter('opname')" class="filter-tab inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-50 text-zinc-600 border border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 transition">
+                            <span>Stok Opname</span>
+                            <span id="count-opname" class="px-1.5 py-0.2 rounded text-[11px] font-semibold bg-zinc-200/70 text-zinc-700 tabular">0</span>
+                        </button>
+                        <button type="button" data-filter="edited" onclick="setHistoryFilter('edited')" class="filter-tab inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-50 text-zinc-600 border border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 transition">
+                            <span>Diedit</span>
+                            <span id="count-edited" class="px-1.5 py-0.2 rounded text-[11px] font-semibold bg-zinc-200/70 text-zinc-700 tabular">0</span>
+                        </button>
+                        <button type="button" data-filter="cancelled" onclick="setHistoryFilter('cancelled')" class="filter-tab inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-50 text-zinc-600 border border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 transition">
+                            <span>Dibatalkan</span>
+                            <span id="count-cancelled" class="px-1.5 py-0.2 rounded text-[11px] font-semibold bg-zinc-200/70 text-zinc-700 tabular">0</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daftar Kartu Mutasi & Jejak Revisi / Retur -->
                 <div id="drawer_list" class="flex-1 overflow-y-auto p-5 space-y-3 bg-zinc-50/40"></div>
             </div>
         </div>
@@ -294,7 +385,7 @@
 
                 <form onsubmit="handleSaveCorrectedPrice(event)" class="space-y-4">
                     <input type="hidden" id="edit_mov_id">
-                    <input type="hidden" id="edit_mov_mode" value="per_unit">
+                    <input type="hidden" id="edit_mov_mode" value="total">
 
                     <div class="p-3 rounded-lg bg-zinc-50 border border-zinc-200 text-xs space-y-1.5 tabular">
                         <div class="flex justify-between">
@@ -340,14 +431,14 @@
                                     <option value="1000">per kg</option>
                                     <option value="1">per g</option>
                                 </select>
-                                <span id="edit_mov_total_badge" class="hidden inline-flex items-center px-3 rounded-r-lg border border-l-0 border-zinc-200 bg-zinc-100 text-xs font-medium text-zinc-600">
+                                <span id="edit_mov_total_badge" class="hidden items-center px-3 rounded-r-lg border border-l-0 border-zinc-200 bg-zinc-100 text-xs font-medium text-zinc-600">
                                     Total Nota
                                 </span>
                             </div>
                         </div>
                     </div>
 
-                    <div class="p-3 rounded-lg bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 space-y-1 tabular" id="edit_mov_preview">-</div>
+                    <div class="hidden" id="edit_mov_preview"></div>
 
                     <div class="flex justify-end gap-2 pt-2 border-t border-zinc-100">
                         <button type="button" onclick="closeModal('editPriceModal')" class="shadcn-btn-outline">Batal</button>
@@ -517,9 +608,11 @@
 
     <script>
         (() => {
-            let ingredients = @js($awal);
+            // Gunakan fallback JSON aman agar bebas SyntaxError baik saat dirender Blade maupun pratinjau statis
+            let ingredients = JSON.parse(@json(json_encode($awal ?? [])));
             @verbatim
             let activeIngredientId = null;
+            let activeHistoryFilter = 'all';
             let pendingDeleteId = null;
 
             // Helper Notifikasi Resmi Filament (Instan dari Client)
@@ -571,7 +664,7 @@
                 if ((unit === 'g' || unit === 'ml') && Math.abs(qty) >= 1000) {
                     const bigUnit = unit === 'g' ? 'kg' : 'liter';
                     return {
-                        primary: `${fmtNum(qty / 1000, 3)} ${bigUnit}`,
+                        primary: `${fmtNum(qty / 1000, 2)} ${bigUnit}`,
                         secondary: `${fmtNum(qty, 1)} ${unit}`
                     };
                 }
@@ -763,8 +856,9 @@
 
                 const multSelect = document.getElementById('restock_mult');
                 multSelect.innerHTML = getUnitOptionsHtml(item.unit);
+                document.getElementById('restock_unit_mult').innerHTML = getUnitOptionsHtml(item.unit, 'per');
 
-                setPriceMode('per_unit');
+                setPriceMode('total');
                 updateRestockPreview();
                 openModal('restockModal');
             }
@@ -774,13 +868,18 @@
                 const btnUnit = document.getElementById('mode_per_unit');
                 const btnTotal = document.getElementById('mode_total');
 
-                if (mode === 'per_unit') {
-                    btnUnit.className = 'px-2.5 py-1 rounded-md bg-white shadow-xs font-medium text-zinc-900';
-                    btnTotal.className = 'px-2.5 py-1 rounded-md text-zinc-500 hover:text-zinc-900';
-                } else {
-                    btnTotal.className = 'px-2.5 py-1 rounded-md bg-white shadow-xs font-medium text-zinc-900';
-                    btnUnit.className = 'px-2.5 py-1 rounded-md text-zinc-500 hover:text-zinc-900';
-                }
+                const aktif = 'py-1.5 px-3 rounded-md bg-white text-zinc-900 shadow-xs transition';
+                const nonaktif = 'py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition';
+
+                btnUnit.className = mode === 'per_unit' ? aktif : nonaktif;
+                btnTotal.className = mode === 'total' ? aktif : nonaktif;
+
+                document.getElementById('restock_price_label').textContent = mode === 'total' ? 'Total Nota / Struk (Rp)' : 'Harga Satuan (Rp)';
+                const unitSel = document.getElementById('restock_unit_mult');
+                const totalBadge = document.getElementById('restock_total_badge');
+                unitSel.classList.toggle('hidden', mode === 'total');
+                totalBadge.classList.toggle('hidden', mode !== 'total');
+                totalBadge.classList.toggle('inline-flex', mode === 'total');
                 updateRestockPreview();
             }
 
@@ -807,8 +906,9 @@
 
                 const addedBaseQty = qty * mult;
                 const hasNewPrice = rawPriceStr !== '' && !isNaN(priceInput) && priceInput >= 0;
+                const pMult = parseFloat(document.getElementById('restock_unit_mult').value) || 1;
                 const totalBelanja = hasNewPrice ?
-                    (mode === 'total' ? priceInput : priceInput * qty) :
+                    (mode === 'total' ? priceInput : (priceInput / pMult) * addedBaseQty) :
                     (addedBaseQty * item.cost_per_unit);
                 const newUnitCost = addedBaseQty > 0 ? (totalBelanja / addedBaseQty) : item.cost_per_unit;
 
@@ -829,38 +929,72 @@
             }
 
             // =====================================================================
-            // 3. DRAWER RIWAYAT & AUDIT (Dengan Skeleton Loader Tailwind)
+            // 3. DRAWER RIWAYAT & AUDIT (Filter + Timeline Koreksi & Retur)
             // =====================================================================
             function renderHistorySkeleton(count = 3) {
-                const list = document.getElementById('drawer_list');
-                list.innerHTML = Array.from({
-                    length: count
-                }).map((_, i) => `
-                    <div class="bg-white border border-zinc-200 rounded-xl p-4 space-y-3 animate-pulse">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <div class="h-5 w-16 bg-zinc-200/80 rounded-md"></div>
-                                <div class="h-3.5 w-32 bg-zinc-100 rounded"></div>
-                            </div>
-                            <div class="h-4 w-14 bg-zinc-200/80 rounded"></div>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 pt-0.5">
-                            <div class="h-3.5 w-36 bg-zinc-100 rounded"></div>
-                            <div class="h-3.5 w-28 bg-zinc-100 rounded"></div>
-                        </div>
-                        <div class="h-7 w-full bg-zinc-100/80 rounded-md"></div>
-                        ${i === 0 ? `
-                            <div class="flex items-center gap-2 pt-2.5 border-t border-zinc-100">
-                                <div class="h-6 w-24 bg-zinc-100 rounded-md"></div>
-                                <div class="h-6 w-28 bg-zinc-100 rounded-md"></div>
-                            </div>
-                        ` : ''}
+                const bar = (width, height = '0.875rem') =>
+                    `<span class="sk" style="width:${width};height:${height}"></span>`;
+
+                const card = `
+                    <div class="sk-card" aria-hidden="true">
+                        <div class="sk-row">${bar('45%', '1.25rem')}${bar('18%', '1.25rem')}</div>
+                        <div class="sk-row">${bar('38%')}${bar('30%')}</div>
+                        ${bar('100%', '1.75rem')}
                     </div>
-                `).join('');
+                `;
+
+                document.getElementById('drawer_list').innerHTML = `
+                    <div class="sk-status" role="status">
+                        <svg class="bahan-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="3"></circle>
+                            <path d="M12 2.5a9.5 9.5 0 0 1 9.5 9.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+                        </svg>
+                        <span>Memuat riwayat...</span>
+                    </div>
+                    ${card.repeat(count)}
+                `;
             }
 
             function closeDrawer() {
                 closeModal('historyDrawer');
+            }
+
+            function setHistoryFilter(filterKey) {
+                activeHistoryFilter = filterKey;
+                renderDrawerContent();
+            }
+
+            function updateFilterTabStyles(counts) {
+                const countMap = {
+                    all: counts.all,
+                    purchase: counts.purchase,
+                    opname: counts.opname,
+                    edited: counts.edited,
+                    cancelled: counts.cancelled
+                };
+
+                Object.entries(countMap).forEach(([key, val]) => {
+                    const badgeEl = document.getElementById(`count-${key}`);
+                    if (badgeEl) badgeEl.textContent = val;
+                });
+
+                document.querySelectorAll('#drawer_filter_bar .filter-tab').forEach(btn => {
+                    const key = btn.getAttribute('data-filter');
+                    const isActive = key === activeHistoryFilter;
+                    const badge = btn.querySelector('span[id^="count-"]');
+
+                    if (isActive) {
+                        btn.className = 'filter-tab inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-900 text-white border border-zinc-900 transition';
+                        if (badge) {
+                            badge.className = 'px-1.5 py-0.2 rounded text-[11px] font-semibold bg-white/20 text-white tabular';
+                        }
+                    } else {
+                        btn.className = 'filter-tab inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-50 text-zinc-600 border border-zinc-200 hover:bg-zinc-100 hover:text-zinc-900 transition';
+                        if (badge) {
+                            badge.className = 'px-1.5 py-0.2 rounded text-[11px] font-semibold bg-zinc-200/70 text-zinc-700 tabular';
+                        }
+                    }
+                });
             }
 
             function renderDrawerContent() {
@@ -873,18 +1007,53 @@
                 document.getElementById('drawer_title').textContent = `Riwayat · ${item.name}`;
                 document.getElementById('drawer_summary').textContent = `Stok: ${smartStock.primary} · HPP: ${smartPrice.primary}`;
 
+                const movements = Array.isArray(item.movements) ? item.movements : [];
+
+                const counts = {
+                    all: movements.length,
+                    purchase: movements.filter(m => m.type === 'purchase').length,
+                    opname: movements.filter(m => m.type === 'opname').length,
+                    edited: movements.filter(m => m.price_revisions && m.price_revisions.length > 1).length,
+                    cancelled: movements.filter(m => m.type === 'cancel' || (m.type === 'purchase' && (m.cancelled_qty || 0) > 0)).length
+                };
+
+                updateFilterTabStyles(counts);
+
+                const filteredMovements = movements.filter(mov => {
+                    if (activeHistoryFilter === 'purchase') return mov.type === 'purchase';
+                    if (activeHistoryFilter === 'opname') return mov.type === 'opname';
+                    if (activeHistoryFilter === 'edited') return Boolean(mov.price_revisions && mov.price_revisions.length > 1);
+                    if (activeHistoryFilter === 'cancelled') return mov.type === 'cancel' || (mov.type === 'purchase' && (mov.cancelled_qty || 0) > 0);
+                    return true;
+                });
+
                 const list = document.getElementById('drawer_list');
                 list.innerHTML = '';
 
-                if (item.movements.length === 0) {
-                    list.innerHTML = '<div class="text-center text-sm text-zinc-400 py-10">Belum ada riwayat transaksi.</div>';
+                if (filteredMovements.length === 0) {
+                    const emptyLabels = {
+                        all: 'Belum ada riwayat transaksi.',
+                        purchase: 'Tidak ada riwayat pembelian stok (Beli Stok).',
+                        opname: 'Tidak ada riwayat penyesuaian Stok Opname.',
+                        edited: 'Tidak ada transaksi yang pernah diedit / dikoreksi.',
+                        cancelled: 'Tidak ada transaksi yang dibatalkan atau diretur.'
+                    };
+                    list.innerHTML = `
+                        <div class="bg-white border border-dashed border-zinc-200 rounded-xl py-10 px-4 text-center space-y-2">
+                            <p class="text-sm text-zinc-500">${emptyLabels[activeHistoryFilter] || emptyLabels.all}</p>
+                            ${activeHistoryFilter !== 'all' ? `<button type="button" onclick="setHistoryFilter('all')" class="text-xs font-medium text-sky-600 hover:text-sky-700 underline underline-offset-2">Tampilkan semua riwayat</button>` : ''}
+                        </div>
+                    `;
                     return;
                 }
 
-                item.movements.forEach(mov => {
+                filteredMovements.forEach(mov => {
                     const isPurchase = mov.type === 'purchase';
-                    const activeQty = isPurchase ? (mov.qty - mov.cancelled_qty) : mov.qty;
+                    const cancelledQty = mov.cancelled_qty || 0;
+                    const activeQty = isPurchase ? (mov.qty - cancelledQty) : mov.qty;
                     const isFullyCancelled = isPurchase && activeQty <= 0;
+                    const isPartiallyCancelled = isPurchase && cancelledQty > 0 && activeQty > 0;
+                    const isEdited = Boolean(mov.price_revisions && mov.price_revisions.length > 1);
 
                     const smartQty = formatSmartQty(Math.abs(mov.qty), item.unit);
                     const smartUnitPrice = formatSmartPrice(mov.unit_cost, item.unit);
@@ -898,8 +1067,18 @@
                     } else if (mov.type === 'sale') {
                         badgeHtml = '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-200">Penjualan</span>';
                     } else {
-                        badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Retur / Batal</span>`;
+                        badgeHtml = `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">Retur / Batal</span>`;
                     }
+
+                    const editedBadgeHtml = isEdited ?
+                        `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">Diedit (${mov.price_revisions.length - 1}x)</span>` :
+                        '';
+
+                    const cancelledBadgeHtml = isFullyCancelled ?
+                        `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">Dibatalkan</span>` :
+                        (isPartiallyCancelled ?
+                            `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200">Diretur Sebagian (-${formatSmartQty(cancelledQty, item.unit).primary})</span>` :
+                            '');
 
                     const qtySign = mov.qty >= 0 ? '+' : '-';
                     const qtyColor = mov.qty >= 0 ? 'text-emerald-700' : 'text-red-600';
@@ -949,6 +1128,52 @@
                         `;
                     }
 
+                    let cancelTrackHtml = '';
+                    if (mov.cancel_logs && mov.cancel_logs.length > 0) {
+                        const cancelItems = mov.cancel_logs.map((clog, idx) => {
+                            const isLatest = idx === mov.cancel_logs.length - 1;
+                            const retQtyStr = formatSmartQty(clog.cancelled_qty, item.unit).primary;
+                            const remQtyStr = formatSmartQty(clog.remaining_qty, item.unit).primary;
+                            const retValStr = formatRp(clog.cancelled_qty * clog.unit_cost);
+                            const isExhausted = clog.remaining_qty <= 0.0001;
+
+                            return `
+                                <div class="relative pl-6 ${!isLatest ? 'pb-3' : ''}">
+                                    ${!isLatest ? '<span class="absolute left-[7px] top-3.5 bottom-0 w-[1.5px] bg-rose-200"></span>' : ''}
+                                    <span class="absolute left-0 top-1 w-4 h-4 rounded-full flex items-center justify-center ${isLatest ? 'bg-rose-100 ring-2 ring-rose-400/40' : 'bg-rose-50'}">
+                                        <span class="w-2 h-2 rounded-full ${isLatest ? 'bg-rose-600' : 'bg-rose-400'}"></span>
+                                    </span>
+                                    <div class="flex flex-wrap items-center justify-between gap-1 text-xs tabular">
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-semibold text-rose-700">-${retQtyStr} · ${retValStr}</span>
+                                            <span class="text-[10px] px-1.5 py-0.2 rounded font-medium ${isExhausted ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">
+                                                ${isExhausted ? 'Batal Penuh (Sisa 0)' : `Sisa Aktif: ${remQtyStr}`}
+                                            </span>
+                                        </div>
+                                        <span class="text-[11px] text-zinc-400">${esc(clog.date)} · ${esc(clog.user)}</span>
+                                    </div>
+                                    <div class="text-[11px] text-zinc-600 mt-0.5">
+                                        Alasan: <span class="font-medium text-zinc-800">${esc(clog.reason)}</span>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('');
+
+                        cancelTrackHtml = `
+                            <div class="mt-2.5 p-3 rounded-lg bg-rose-50/40 border border-rose-200/80 space-y-2">
+                                <div class="flex items-center justify-between text-[11px] font-medium text-rose-800">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <svg class="w-3.5 h-3.5 text-rose-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+                                        <span>Jejak Retur / Pembatalan (${mov.cancel_logs.length} kali)</span>
+                                    </span>
+                                </div>
+                                <div class="pt-0.5">
+                                    ${cancelItems}
+                                </div>
+                            </div>
+                        `;
+                    }
+
                     let actionsHtml = '';
                     if (isPurchase && !isFullyCancelled) {
                         actionsHtml = `
@@ -969,9 +1194,10 @@
                     card.className = `bg-white border border-zinc-200 rounded-xl p-4 space-y-2 shadow-xs ${isFullyCancelled ? 'opacity-60' : ''}`;
                     card.innerHTML = `
                     <div class="flex items-start justify-between gap-2">
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5">
                             ${badgeHtml}
-                            ${isFullyCancelled ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-red-50 text-red-600 border border-red-200">Dibatalkan</span>` : ''}
+                            ${editedBadgeHtml}
+                            ${cancelledBadgeHtml}
                             <span class="text-xs text-zinc-400">${mov.date} · oleh ${esc(mov.user)}</span>
                         </div>
                         <span class="text-sm font-semibold tabular ${qtyColor}">${qtySign}${smartQty.primary}</span>
@@ -982,6 +1208,7 @@
                     </div>
                     ${mov.note ? `<p class="text-xs text-zinc-500 bg-zinc-50 px-2.5 py-1.5 rounded-md border border-zinc-100">${esc(mov.note)}</p>` : ''}
                     ${revisionTrackHtml}
+                    ${cancelTrackHtml}
                     ${actionsHtml}
                 `;
                     list.appendChild(card);
@@ -1012,13 +1239,13 @@
                 const qMult = parseFloat(qtyMultSelect.value) || 1;
                 document.getElementById('edit_mov_new_qty').value = Number((mov.qty / qMult).toFixed(3));
 
-                const minAllowedBaseQty = Math.max(mov.cancelled_qty + 0.001, mov.qty - item.current_stock);
+                const minAllowedBaseQty = Math.max((mov.cancelled_qty || 0) + 0.001, mov.qty - item.current_stock);
                 const smartMinQty = formatSmartQty(minAllowedBaseQty, item.unit);
                 document.getElementById('edit_mov_qty_hint').textContent = minAllowedBaseQty > 0.001 ?
                     `Minimal kuantitas tercatat: ${smartMinQty.primary} (sebagian stok sudah terpakai/diretur).` :
                     'Ubah jika jumlah barang di nota berbeda dengan yang diinput.';
 
-                setEditPriceMode('per_unit');
+                setEditPriceMode('total');
                 openModal('editPriceModal');
             }
 
@@ -1056,6 +1283,7 @@
                     tabTotal.className = 'py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition';
                     multSelect.classList.remove('hidden');
                     totalBadge.classList.add('hidden');
+                    totalBadge.classList.remove('inline-flex');
                     label.textContent = 'Harga Satuan yang Benar (Rp)';
 
                     const mult = parseFloat(multSelect.value) || 1;
@@ -1065,6 +1293,7 @@
                     tabUnit.className = 'py-1.5 px-3 rounded-md text-zinc-500 hover:text-zinc-900 transition';
                     multSelect.classList.add('hidden');
                     totalBadge.classList.remove('hidden');
+                    totalBadge.classList.add('inline-flex');
                     label.textContent = 'Total Nota / Struk yang Benar (Rp)';
 
                     input.value = Math.round(currentBaseQty * mov.unit_cost);
@@ -1090,12 +1319,8 @@
                 const mov = item?.movements.find(m => m.id === movId);
                 if (!item || !mov) return;
 
-                const mode = document.getElementById('edit_mov_mode').value;
                 const rawQty = parseFloat(document.getElementById('edit_mov_new_qty').value) || 0;
                 const qMult = parseFloat(document.getElementById('edit_mov_qty_mult').value) || 1;
-                const rawPrice = parseFloat(document.getElementById('edit_mov_new_price').value) || 0;
-                const pMult = parseFloat(document.getElementById('edit_mov_unit_mult').value) || 1;
-
                 const newBaseQty = rawQty * qMult;
                 const qtyDelta = newBaseQty - mov.qty;
                 const newStockAfter = item.current_stock + qtyDelta;
@@ -1103,7 +1328,7 @@
                 const previewBox = document.getElementById('edit_mov_preview');
                 const submitBtn = document.getElementById('edit_mov_submit_btn');
 
-                if (newBaseQty <= mov.cancelled_qty || newStockAfter < -0.0001) {
+                if (newBaseQty <= (mov.cancelled_qty || 0) || newStockAfter < -0.0001) {
                     previewBox.className = 'p-3 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-800 space-y-1 tabular';
                     previewBox.innerHTML = `<strong>Jumlah tidak valid:</strong> Pengurangan terlalu besar sehingga stok saat ini menjadi minus (${formatSmartQty(newStockAfter, item.unit).primary}).`;
                     submitBtn.disabled = true;
@@ -1113,36 +1338,7 @@
 
                 submitBtn.disabled = false;
                 submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-                previewBox.className = 'p-3 rounded-lg bg-blue-50/70 border border-blue-100 text-[11px] text-blue-900 space-y-1 tabular';
-
-                const newBaseUnitCost = mode === 'total' ?
-                    (newBaseQty > 0 ? rawPrice / newBaseQty : 0) :
-                    (rawPrice / pMult);
-                const newTotalNota = newBaseUnitCost * newBaseQty;
-
-                const oldActiveQty = mov.qty - mov.cancelled_qty;
-                const newActiveQty = newBaseQty - mov.cancelled_qty;
-                const oldActiveVal = oldActiveQty * mov.unit_cost;
-                const newActiveVal = newActiveQty * newBaseUnitCost;
-
-                const newTotalStockVal = (item.current_stock * item.cost_per_unit) - oldActiveVal + newActiveVal;
-                const newAvgCost = newStockAfter > 0 ?
-                    Math.max(0, newTotalStockVal / newStockAfter) :
-                    newBaseUnitCost;
-
-                const smartNewQty = formatSmartQty(newBaseQty, item.unit);
-                const smartNewStock = formatSmartQty(newStockAfter, item.unit);
-                const smartNewUnit = formatSmartPrice(newBaseUnitCost, item.unit);
-                const smartNewAvg = formatSmartPrice(newAvgCost, item.unit);
-
-                const qtyDiffStr = Math.abs(qtyDelta) < 0.0001 ?
-                    'tetap' :
-                    (qtyDelta > 0 ? `+${formatSmartQty(qtyDelta, item.unit).primary}` : `-${formatSmartQty(Math.abs(qtyDelta), item.unit).primary}`);
-
-                previewBox.innerHTML = `
-                    <div>Transaksi baru: <strong>${smartNewQty.primary}</strong> @ <strong>${smartNewUnit.primary}</strong> (Total nota: <strong>${formatRp(newTotalNota)}</strong>)</div>
-                    <div>Stok saat ini (${qtyDiffStr}): <strong>${smartNewStock.primary}</strong> · HPP rata-rata baru: <strong>${smartNewAvg.primary}</strong></div>
-                `;
+                previewBox.className = 'hidden';
             }
 
             // =====================================================================
@@ -1219,7 +1415,7 @@
                 const mov = item?.movements.find(m => m.id === movId);
                 if (!item || !mov) return;
 
-                const sisaBisaRetur = Math.min(mov.qty - mov.cancelled_qty, item.current_stock);
+                const sisaBisaRetur = Math.min(mov.qty - (mov.cancelled_qty || 0), item.current_stock);
                 document.getElementById('cancel_mov_id').value = movId;
                 document.getElementById('cancel_mov_reason').value = '';
 
@@ -1268,7 +1464,6 @@
                 const activeTag = activeEl?.tagName;
                 const isTyping = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT';
 
-                // Pintasan '/' untuk langsung ke pencarian
                 if (e.key === '/' && !isTyping) {
                     e.preventDefault();
                     const searchEl = document.getElementById('searchInput');
@@ -1277,7 +1472,6 @@
                     return;
                 }
 
-                // Enter di dalam modal aktif otomatis submit form / konfirmasi hapus
                 if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
                     const openModals = Array.from(document.querySelectorAll('.modal-backdrop.is-open'));
                     const topModal = openModals[openModals.length - 1];
@@ -1306,7 +1500,6 @@
                     }
                 }
 
-                // Escape untuk keluar dari pencarian atau menutup modal/drawer teratas
                 if (e.key === 'Escape') {
                     if (activeEl === document.getElementById('searchInput')) {
                         activeEl.blur();
@@ -1351,6 +1544,7 @@
 
             function openHistoryDrawer(id) {
                 activeIngredientId = id;
+                activeHistoryFilter = 'all';
                 const item = ingredients.find(i => i.id === id);
                 if (item) {
                     const smartStock = formatSmartQty(item.current_stock, item.unit);
@@ -1358,6 +1552,13 @@
                     document.getElementById('drawer_title').textContent = `Riwayat · ${item.name}`;
                     document.getElementById('drawer_summary').textContent = `Stok: ${smartStock.primary} · HPP: ${smartPrice.primary}`;
                 }
+                updateFilterTabStyles({
+                    all: 0,
+                    purchase: 0,
+                    opname: 0,
+                    edited: 0,
+                    cancelled: 0
+                });
                 renderHistorySkeleton(3);
                 openModal('historyDrawer');
                 muatRiwayat();
@@ -1367,7 +1568,6 @@
                 if (sibuk) return;
                 sibuk = true;
 
-                // Indikator loading circle modern yang presisi dan menjaga ukuran tombol tetap stabil
                 const modalEl = document.getElementById(modal);
                 const submitBtn = modalEl?.querySelector('button[type="submit"], .bg-red-600');
                 const cancelBtn = modalEl?.querySelector('.shadcn-btn-outline');
@@ -1381,7 +1581,7 @@
                 if (submitBtn) {
                     submitBtn.style.minWidth = `${submitBtn.offsetWidth}px`;
                     submitBtn.disabled = true;
-                    submitBtn.classList.add('opacity-85', 'cursor-wait', 'inline-flex', 'items-center', 'justify-center', 'gap-2');
+                    submitBtn.classList.add('opacity-85', 'cursor-wait', 'inline-flex', 'items-center', 'justify-content', 'gap-2');
                     submitBtn.innerHTML = `
                         <svg class="bahan-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.75"></circle>
@@ -1449,7 +1649,9 @@
             function handleRestockSubmit(e) {
                 e.preventDefault();
                 const harga = val('restock_price_input');
-                const total = harga === '' ? null : num('restock_price_input') * (val('restock_price_mode') === 'total' ? 1 : num('restock_qty'));
+                const total = harga === '' ? null : (val('restock_price_mode') === 'total' ?
+                    num('restock_price_input') :
+                    (num('restock_price_input') / (num('restock_unit_mult') || 1)) * num('restock_qty') * num('restock_mult'));
                 kirim('restock', {
                     id: num('restock_id'),
                     qty: num('restock_qty') * num('restock_mult'),
@@ -1536,6 +1738,7 @@
                 renderHistorySkeleton,
                 renderTable,
                 setEditPriceMode,
+                setHistoryFilter,
                 setPriceMode,
                 updateCreatePreview,
                 updateEditPricePreview,
