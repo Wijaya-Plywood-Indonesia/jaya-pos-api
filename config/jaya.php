@@ -46,4 +46,11 @@ return [
     */
     'email_codes' => env('JAYA_EMAIL_CODES', false),
 
+    /*
+    | Super admin wajib mengaktifkan autentikasi dua langkah (aplikasi authenticator).
+    | Selama belum aktif, semua halaman panel dialihkan ke Profil. Matikan sementara dengan
+    | JAYA_SUPERADMIN_MFA=false di .env hanya bila terkunci, lalu aktifkan lagi.
+    */
+    'superadmin_mfa_required' => env('JAYA_SUPERADMIN_MFA', true),
+
 ];

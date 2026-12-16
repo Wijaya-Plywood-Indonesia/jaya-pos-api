@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Resources\Products\ProductResource;
 use App\Http\Middleware\EnsureEmailVerified;
+use App\Http\Middleware\RequireSuperAdminMfa;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -28,6 +30,11 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            // Halaman Profil: tempat mengaktifkan autentikasi dua langkah
+            ->profile()
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ])
             ->brandName('Mawra POS')
             ->favicon(asset('images/brand/favicon.png'))
             ->darkMode(false)
@@ -104,6 +111,8 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
                 // Owner yang daftar sendiri harus memasukkan kode verifikasi dulu
                 EnsureEmailVerified::class,
+                // Super admin wajib mengaktifkan autentikasi dua langkah
+                RequireSuperAdminMfa::class,
             ]);
     }
 
