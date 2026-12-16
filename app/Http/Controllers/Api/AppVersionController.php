@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\AppRelease;
 use Illuminate\Http\JsonResponse;
 
 class AppVersionController extends Controller
@@ -11,10 +12,10 @@ class AppVersionController extends Controller
     public function show(): JsonResponse
     {
         return response()->json([
-            'latest' => (string) config('jaya.app_version'),
-            'min' => (string) (config('jaya.app_min_version') ?: '0.0.0'),
-            'url' => config('jaya.app_download_url'),
-            'notes' => config('jaya.app_update_notes'),
+            'latest' => AppRelease::latest(),
+            'min' => AppRelease::min(),
+            'url' => AppRelease::url(),
+            'notes' => AppRelease::notes(),
         ]);
     }
 }

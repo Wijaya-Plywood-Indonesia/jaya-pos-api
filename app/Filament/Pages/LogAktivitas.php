@@ -48,7 +48,7 @@ class LogAktivitas extends Page
                 $j->on('u.id', '=', 'a.causer_id')->where('a.causer_type', '=', User::class);
             })
             ->leftJoin('cafes as c', 'c.id', '=', 'u.cafe_id')
-            ->whereIn('a.log_name', ['login', 'login-gagal', 'cafe'])
+            ->whereIn('a.log_name', ['login', 'login-gagal', 'cafe', 'aplikasi'])
             ->when($this->tampil !== 'semua', fn ($q) => $q->where('a.log_name', $this->tampil))
             ->orderByDesc('a.id')
             ->limit(200)

@@ -23,6 +23,7 @@
             <button type="button" class="lg-tab {{ $tampil === 'login' ? 'on' : '' }}" wire:click="$set('tampil','login')">Login</button>
             <button type="button" class="lg-tab {{ $tampil === 'login-gagal' ? 'on' : '' }}" wire:click="$set('tampil','login-gagal')">Login gagal</button>
             <button type="button" class="lg-tab {{ $tampil === 'cafe' ? 'on' : '' }}" wire:click="$set('tampil','cafe')">Cafe</button>
+            <button type="button" class="lg-tab {{ $tampil === 'aplikasi' ? 'on' : '' }}" wire:click="$set('tampil','aplikasi')">Aplikasi</button>
         </div>
 
         <div class="lg-scroll">
@@ -37,6 +38,8 @@
                                     <span class="lg-badge lg-gagal">Login gagal</span>
                                 @elseif ($e->log_name === 'cafe')
                                     <span class="lg-badge lg-cafe">Cafe</span>
+                                @elseif ($e->log_name === 'aplikasi')
+                                    <span class="lg-badge lg-cafe">Aplikasi</span>
                                 @else
                                     <span class="lg-badge lg-login">Login</span>
                                 @endif

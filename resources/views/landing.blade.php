@@ -95,7 +95,7 @@
             <a class="btn ghost" href="/admin">Masuk</a>
         @endif
         <small>Gratis, tanpa biaya pendaftaran. Sudah punya akun? <a href="/admin">Masuk</a></small>
-        @php($appUrl = config('jaya.app_download_url'))
+        @php($appUrl = \App\Support\AppRelease::url())
         <div class="store">
             @if ($appUrl)
                 <a class="store-btn on" href="{{ $appUrl }}" download>
@@ -157,7 +157,7 @@
     <section class="faq" style="margin-top:20px">
         <details><summary>Apakah tetap bisa jualan saat internet mati?</summary><p>Bisa. Transaksi disimpan di tablet dan dikirim ke server otomatis saat internet kembali.</p></details>
         <details><summary>Perangkat apa yang dibutuhkan?</summary><p>Tablet atau HP Android. Printer struk Bluetooth 58 mm atau 80 mm bersifat opsional.</p></details>
-        @if (config('jaya.app_download_url'))
+        @if (\App\Support\AppRelease::url())
             <details><summary>Bagaimana cara memasang aplikasinya?</summary><p>Unduh file APK di HP atau tablet Android, buka filenya, lalu izinkan "instal dari sumber ini" saat diminta. Setelah terpasang, buka aplikasi dan masukkan kode aktivasi dari menu Perangkat di panel admin.</p></details>
         @endif
         <details><summary>Berapa tablet dan kasir yang bisa dipakai?</summary><p>Beberapa tablet bisa dihubungkan dengan kode aktivasi, dan setiap kasir punya PIN sendiri. Setiap tablet bisa dikeluarkan dari panel admin kalau hilang.</p></details>

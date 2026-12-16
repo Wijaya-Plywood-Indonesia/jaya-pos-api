@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\User;
+use App\Support\AppRelease;
 use BackedEnum;
 use Filament\Pages\Page;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +43,7 @@ class PerangkatPelanggan extends Page
 
     public function latest(): string
     {
-        return (string) config('jaya.app_version');
+        return AppRelease::latest();
     }
 
     /** @return \Illuminate\Support\Collection<int, object> */
