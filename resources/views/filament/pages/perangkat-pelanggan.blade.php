@@ -36,14 +36,28 @@
         <div class="pp-scroll">
             <table class="pp">
                 <thead>
-                    <tr><th>Cafe</th><th>Akun</th><th>Perangkat</th><th>Versi</th><th>Terakhir aktif</th></tr>
+                    <tr><th>Cafe</th><th>Akun</th><th>Perangkat</th><th>Versi</th><th>Terakhir aktif</th><th></th></tr>
                 </thead>
                 <tbody>
                     @forelse ($rows as $r)
                         <tr>
                             <td><strong>{{ $r->cafe }}</strong></td>
                             <td>{{ $r->user_name }}</td>
-                            <td>{{ $r->device }}</td>
+                            <td>
+                                @if ($renameId === $r->id)
+                                    <form wire:submit="saveRename" style="display:flex;gap:6px;align-items:center">
+                                        <input type="text" wire:model="renameValue" maxlength="60" placeholder="{{ $r->device }}" autofocus
+                                               style="border:1px solid rgba(128,128,128,.4);border-radius:8px;padding:5px 8px;font-size:13px;background:transparent;color:inherit;min-width:140px">
+                                        <button type="submit" class="pp-tab on">Simpan</button>
+                                        <button type="button" class="pp-tab" wire:click="cancelRename">Batal</button>
+                                    </form>
+                                @else
+                                    <b>{{ $r->label ?: $r->device }}</b>
+                                    @if ($r->label)
+                                        <div style="font-size:12px;opacity:.6">{{ $r->device }}</div>
+                                    @endif
+                                @endif
+                            </td>
                             <td>
                                 @if ($r->status === 'belum')
                                     <span class="pp-badge pp-belum">Belum tercatat</span>
@@ -52,14 +66,20 @@
                                 @endif
                             </td>
                             <td>{{ $r->last_used_at ? \Illuminate\Support\Carbon::parse($r->last_used_at)->format('d M Y H:i') : 'Belum pernah' }}</td>
+                            <td style="white-space:nowrap">
+                                <button type="button" class="pp-tab" wire:click="startRename({{ $r->id }})">Beri nama</button>
+                                <button type="button" class="pp-tab"
+                                        wire:click="revoke({{ $r->id }})"
+                                        wire:confirm="Keluarkan tablet ini dari {{ $r->cafe }}? Tablet akan diminta masuk lagi dengan PIN.">Keluarkan</button>
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" style="opacity:.65">Tidak ada perangkat pada filter ini.</td></tr>
+                        <tr><td colspan="6" style="opacity:.65">Tidak ada perangkat pada filter ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
-        <div class="pp-note">Versi tercatat saat tablet memakai aplikasi 1.1.4 atau yang lebih baru. Tablet dengan versi lebih lama tampil sebagai "Belum tercatat" sampai diperbarui. Sesi yang sudah kedaluwarsa tidak dihitung, dan HP yang sama hanya tampil satu baris.</div>
+        <div class="pp-note">Versi tercatat saat tablet memakai aplikasi 1.1.4 atau yang lebih baru. Tablet dengan versi lebih lama tampil sebagai "Belum tercatat" sampai diperbarui. Sesi yang sudah kedaluwarsa tidak dihitung, dan HP yang sama hanya tampil satu baris. "Keluarkan" menghapus semua sesi akun itu di perangkat tersebut, dan perubahan tercatat di Log Aktivitas.</div>
     </div>
 </x-filament-panels::page>
