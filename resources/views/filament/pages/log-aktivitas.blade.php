@@ -15,6 +15,10 @@
         .lg-detail { font-size: 13px; opacity: .75; }
         .lg-note { font-size: 12.5px; opacity: .65; margin-top: 12px; }
         .lg-scroll { overflow-x: auto; }
+        .lg-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 0 0 14px; }
+        .lg-filter label { font-size: 12px; font-weight: 700; opacity: .75; display: block; margin-bottom: 3px; }
+        .lg-filter input, .lg-filter select { border: 1px solid rgba(128,128,128,.4); border-radius: 8px; padding: 6px 9px; font-size: 13px; background: transparent; color: inherit; }
+        .lg-filter select option { color: #111; }
     </style>
 
     <div class="lg-card">
@@ -26,11 +30,40 @@
             <button type="button" class="lg-tab {{ $tampil === 'aplikasi' ? 'on' : '' }}" wire:click="$set('tampil','aplikasi')">Aplikasi</button>
         </div>
 
+        <div class="lg-filter">
+            <div>
+                <label>Cafe</label>
+                <select wire:model.live="cafeId">
+                    <option value="">Semua cafe</option>
+                    @foreach ($this->daftarCafe() as $c)
+                        <option value="{{ $c->id }}">{{ $c->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label>Dari tanggal</label>
+                <input type="date" wire:model.live="dari">
+            </div>
+            <div>
+                <label>Sampai tanggal</label>
+                <input type="date" wire:model.live="sampai">
+            </div>
+            <div>
+                <label>Cari</label>
+                <input type="text" wire:model.live.debounce.500ms="cari" placeholder="nama, email, IP..." maxlength="80">
+            </div>
+            <button type="button" class="lg-tab" wire:click="resetFilter">Reset</button>
+            <button type="button" class="lg-tab" wire:click="ekspor">Ekspor CSV</button>
+        </div>
+
+        @php($semua = $this->entries())
+        @php($tampilkan = $semua->take($this->batas))
+
         <div class="lg-scroll">
             <table class="lg">
                 <thead><tr><th>Waktu</th><th>Jenis</th><th>Kejadian</th><th>Keterangan</th></tr></thead>
                 <tbody>
-                    @forelse ($this->entries() as $e)
+                    @forelse ($tampilkan as $e)
                         <tr>
                             <td style="white-space:nowrap">{{ \Illuminate\Support\Carbon::parse($e->created_at)->format('d M Y H:i') }}</td>
                             <td>
@@ -54,6 +87,12 @@
             </table>
         </div>
 
-        <div class="lg-note">Menampilkan 200 catatan terbaru. Login gagal dicatat paling banyak sekali per menit untuk email dan IP yang sama.</div>
+        @if ($semua->count() > $this->batas && $this->batas < 5000)
+            <div style="margin-top:12px">
+                <button type="button" class="lg-tab" wire:click="lagi">Tampilkan lebih banyak</button>
+            </div>
+        @endif
+
+        <div class="lg-note">Menampilkan {{ $tampilkan->count() }} catatan terbaru sesuai filter. Ekspor CSV memuat paling banyak 5.000 baris. Login gagal tidak punya pelaku, jadi tidak muncul bila filter cafe dipakai. Login gagal dicatat paling banyak sekali per menit untuk email dan IP yang sama, dan catatan lama dihapus otomatis (lihat perintah activity:prune).</div>
     </div>
 </x-filament-panels::page>

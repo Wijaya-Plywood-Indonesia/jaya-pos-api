@@ -53,4 +53,11 @@ return [
     */
     'superadmin_mfa_required' => env('JAYA_SUPERADMIN_MFA', true),
 
+    /*
+    | Lama catatan aktivitas disimpan (hari). Login gagal berisi email dan IP yang diketik orang,
+    | jadi disimpan lebih singkat. Dibersihkan oleh perintah activity:prune (terjadwal harian).
+    */
+    'log_retention_days' => (int) env('JAYA_LOG_RETENTION_DAYS', 365),
+    'log_retention_failed_days' => (int) env('JAYA_LOG_RETENTION_FAILED_DAYS', 30),
+
 ];
