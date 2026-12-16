@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Cafes\Pages;
 
 use App\Filament\Resources\Cafes\CafeResource;
+use App\Models\CafeNote;
 use App\Models\Order;
 use App\Models\User;
 use App\Support\ActivityLogger;
@@ -29,6 +30,9 @@ class DetailCafe extends Page
     {
         $this->record = $this->resolveRecord($record);
     }
+
+    // Isi kolom catatan baru
+    public string $catatanBaru = '';
 
     public function getTitle(): string
     {
@@ -109,6 +113,45 @@ class DetailCafe extends Page
                 : 'Cafe dinonaktifkan. Login web dan aplikasi diblokir, token tablet dicabut.')
             ->success()
             ->send();
+    }
+
+    /** @return \Illuminate\Support\Collection<int, CafeNote> */
+    public function catatan()
+    {
+        return CafeNote::with('author:id,name')
+            ->where('cafe_id', $this->record->id)
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+    }
+
+    public function tambahCatatan(): void
+    {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        $isi = trim($this->catatanBaru);
+
+        if ($isi === '') {
+            return;
+        }
+
+        CafeNote::create([
+            'cafe_id' => $this->record->id,
+            'user_id' => auth()->id(),
+            'body' => mb_substr($isi, 0, 1000),
+        ]);
+
+        $this->catatanBaru = '';
+
+        Notification::make()->title('Catatan disimpan')->success()->send();
+    }
+
+    public function hapusCatatan(int $id): void
+    {
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+        // Hanya catatan milik cafe yang sedang dibuka
+        CafeNote::where('cafe_id', $this->record->id)->whereKey($id)->delete();
     }
 
     public function ringkas(): array
