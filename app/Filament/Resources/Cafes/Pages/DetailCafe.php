@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Cafes\Pages;
 use App\Filament\Resources\Cafes\CafeResource;
 use App\Models\CafeNote;
 use App\Models\Order;
+use App\Services\CafeEraser;
 use App\Models\User;
 use App\Support\ActivityLogger;
 use Filament\Actions\Action;
@@ -99,6 +100,60 @@ class DetailCafe extends Page
                         ->success()
                         ->send();
                 }),
+            // Permintaan penghapusan data: menghapus cafe dan semua datanya, tidak bisa dibatalkan.
+            Action::make('hapusDataCafe')
+                ->label('Hapus data cafe')
+                ->icon('heroicon-o-trash')
+                ->color('danger')
+                ->modalHeading('Hapus semua data cafe ini secara permanen?')
+                ->modalDescription('Semua transaksi, menu, stok, outlet, akun owner dan staf, token tablet, dan foto produk cafe ini dihapus dan tidak bisa dikembalikan. Salinan di backup hosting tetap ada sampai masa retensinya habis (enam bulan). Pakai hanya untuk permintaan penghapusan yang identitas pemohonnya sudah diverifikasi. Cafe harus dinonaktifkan dulu.')
+                ->modalSubmitActionLabel('Hapus permanen')
+                ->schema([
+                    TextInput::make('konfirmasi')
+                        ->label(fn () => 'Ketik kode cafe (' . $this->record->slug . ') untuk melanjutkan')
+                        ->required()
+                        ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                            if (trim((string) $value) !== $this->record->slug) {
+                                $fail('Kode cafe tidak sama.');
+                            }
+                        }),
+                ])
+                ->action(function () {
+                    abort_unless(auth()->user()?->isSuperAdmin(), 403);
+
+                    if ($this->record->is_active) {
+                        Notification::make()
+                            ->title('Nonaktifkan cafe dulu')
+                            ->body('Klik "Nonaktifkan cafe", pastikan tablet sudah keluar, lalu ulangi.')
+                            ->warning()
+                            ->send();
+
+                        return;
+                    }
+
+                    try {
+                        $hasil = app(CafeEraser::class)->erase($this->record);
+                    } catch (\Throwable $e) {
+                        report($e);
+
+                        Notification::make()
+                            ->title('Penghapusan gagal, tidak ada data yang berubah')
+                            ->body('Lihat storage/logs/laravel.log di server untuk penyebabnya.')
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    Notification::make()
+                        ->title('Data cafe dihapus permanen')
+                        ->body("{$hasil['pengguna']} akun, {$hasil['transaksi']} transaksi, {$hasil['foto']} foto."
+                            . ($hasil['foto_gagal'] ? " {$hasil['foto_gagal']} foto gagal dihapus, cek log server." : ''))
+                        ->success()
+                        ->send();
+
+                    $this->redirect(CafeResource::getUrl('index'));
+                }),
         ];
     }
 
@@ -163,6 +218,9 @@ class DetailCafe extends Page
             'owner' => $owner?->email,
             'terverifikasi' => $cafe->registered_via !== 'self' ? 'Dibuat admin' : ($owner?->email_verified_at ? 'Terverifikasi' : 'Belum diverifikasi'),
             'cara' => $cafe->registered_via === 'self' ? 'Daftar sendiri' : 'Dibuat admin',
+            'syarat' => $cafe->terms_accepted_at
+                ? $cafe->terms_accepted_at->format('d M Y H:i') . ($cafe->terms_version ? ' (versi ' . $cafe->terms_version . ')' : '')
+                : ($cafe->registered_via === 'self' ? 'Belum tercatat' : 'Dibuat admin'),
             'outlet' => $cafe->outlets()->count(),
             'transaksi' => Order::where('cafe_id', $cafe->id)->count(),
             'transaksiTerakhir' => Order::where('cafe_id', $cafe->id)->max('ordered_at'),

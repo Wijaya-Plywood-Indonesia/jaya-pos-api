@@ -38,6 +38,7 @@
         <div class="dc-card"><div class="l">Status</div><div class="v">{{ $record->is_active ? 'Aktif' : 'Nonaktif' }}</div></div>
         <div class="dc-card"><div class="l">Terdaftar</div><div class="v">{{ $record->created_at->format('d M Y') }}</div><div class="l">{{ $r['cara'] }}</div></div>
         <div class="dc-card"><div class="l">Owner</div><div class="v" style="font-size:15px">{{ $r['owner'] ?? '-' }}</div><div class="l">{{ $r['terverifikasi'] }}</div></div>
+        <div class="dc-card"><div class="l">Setuju syarat dan privasi</div><div class="v" style="font-size:15px">{{ $r['syarat'] }}</div></div>
         <div class="dc-card"><div class="l">Outlet</div><div class="v">{{ $r['outlet'] }}</div></div>
         <div class="dc-card"><div class="l">Transaksi</div><div class="v">{{ $r['transaksi'] }}</div><div class="l">terakhir: {{ $r['transaksiTerakhir'] ? \Illuminate\Support\Carbon::parse($r['transaksiTerakhir'])->format('d M Y H:i') : 'belum pernah' }}</div></div>
     </div>

@@ -71,6 +71,8 @@ class RegisterCafeController extends Controller
                 'slug' => $this->makeSlug($data['cafe_name']),
                 'plan' => 'free',
                 'registered_via' => 'self',
+                'terms_accepted_at' => now(),
+                'terms_version' => config('jaya.terms_version'),
                 'receipt_footer' => 'Terima kasih sudah berkunjung',
             ]);
 

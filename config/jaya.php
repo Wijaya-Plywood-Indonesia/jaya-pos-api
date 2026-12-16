@@ -60,4 +60,10 @@ return [
     'log_retention_days' => (int) env('JAYA_LOG_RETENTION_DAYS', 365),
     'log_retention_failed_days' => (int) env('JAYA_LOG_RETENTION_FAILED_DAYS', 30),
 
+    /*
+    | Versi Syarat dan Kebijakan Privasi yang disetujui owner saat daftar mandiri.
+    | Isi dengan tanggal pembaruan dokumen (sekarang 5 Desember 2026, versi 1.4). Ubah bila dokumennya diubah.
+    */
+    'terms_version' => env('JAYA_TERMS_VERSION', '2026-12-05'),
+
 ];
