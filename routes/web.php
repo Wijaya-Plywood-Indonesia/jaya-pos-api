@@ -2,6 +2,7 @@
 
 use App\Events\OrderStatusUpdated;
 use App\Http\Controllers\LupaPasswordController;
+use App\Http\Controllers\PermintaanDataController;
 use App\Http\Controllers\RegisterCafeController;
 use App\Http\Controllers\VerifikasiEmailController;
 use Illuminate\Support\Facades\Broadcast;
@@ -32,6 +33,9 @@ Route::view('/syarat', 'legal', ['type' => 'syarat'])->name('syarat');
 Route::get('/privasi', fn() => response()->file(resource_path('legal/privasi-id.html')))->name('privasi');
 Route::get('/privacy', fn() => response()->file(resource_path('legal/privacy-en.html')))->name('privacy');
 
+// Permintaan hak data pelanggan (hapus, salinan, perbaikan). Dibatasi 5 kiriman per jam per alamat IP.
+Route::get('/permintaan-data', [PermintaanDataController::class, 'show'])->name('permintaan-data');
+Route::post('/permintaan-data', [PermintaanDataController::class, 'store'])->middleware('throttle:5,60')->name('permintaan-data.kirim');
 
 // Tes Pusher 
 Route::get('/test-pusher', function () {

@@ -55,7 +55,7 @@
     <footer>
         <img class="company" src="/images/brand/mawra-logo.png" alt="Mawra.id" loading="lazy">
         <div class="beta-note">BETA TEST · Mawra masih dalam tahap uji coba (under development)</div><br>
-        <a href="/syarat">Syarat layanan</a>·<a href="/privasi">Kebijakan privasi</a>·<a href="/privacy">Privacy policy</a>
+        <a href="/syarat">Syarat layanan</a>·<a href="/privasi">Kebijakan privasi</a>·<a href="/privacy">Privacy policy</a>·<a href="/permintaan-data">Permintaan data</a>
         @php($contact = config('jaya.contact_email'))
         @if ($contact)·<a href="mailto:{{ $contact }}">{{ $contact }}</a>@endif
         <div style="margin-top:8px">© {{ date('Y') }} Mawra.id</div>

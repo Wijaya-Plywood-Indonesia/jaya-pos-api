@@ -40,6 +40,26 @@ class PermintaanData extends Page
     // 'terbuka' | 'selesai' | 'semua'
     public string $tampil = 'terbuka';
 
+    public static function getNavigationBadge(): ?string
+    {
+        if (! static::canAccess()) {
+            return null;
+        }
+
+        try {
+            $n = DataRequest::where('status', 'baru')->count();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return $n > 0 ? (string) $n : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'danger';
+    }
+
     public static function canAccess(): bool
     {
         $user = auth()->user();
@@ -49,7 +69,7 @@ class PermintaanData extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Catat permintaan dari support@mawra.id di sini supaya tenggatnya terpantau. Target penyelesaian: ' . DataRequest::TARGET_HARI_KERJA . ' hari kerja.';
+        return 'Permintaan dari formulir /permintaan-data masuk otomatis. Email biasa ke support@mawra.id dicatat di sini secara manual supaya tenggatnya terpantau. Target penyelesaian: ' . DataRequest::TARGET_HARI_KERJA . ' hari kerja.';
     }
 
     public function mount(): void
@@ -110,6 +130,7 @@ class PermintaanData extends Page
             'cafe_slug' => $cafe?->slug,
             'type' => $state['type'],
             'requester' => trim($state['requester']),
+            'source' => 'manual',
             'status' => 'baru',
             'received_at' => $diterima->toDateString(),
             'due_at' => DataRequest::tambahHariKerja($diterima, DataRequest::TARGET_HARI_KERJA)->toDateString(),

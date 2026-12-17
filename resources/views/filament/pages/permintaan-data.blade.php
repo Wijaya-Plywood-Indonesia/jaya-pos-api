@@ -37,7 +37,10 @@
                 <tbody>
                     @forelse ($this->daftar() as $r)
                         <tr>
-                            <td><b>{{ $r->requester }}</b>@if ($r->notes)<div class="pd-sub" style="white-space:pre-line">{{ $r->notes }}</div>@endif</td>
+                            <td><b>{{ $r->requester }}</b>
+                                @if ($r->requester_email)<div class="pd-sub"><a href="mailto:{{ $r->requester_email }}">{{ $r->requester_email }}</a></div>@endif
+                                @if ($r->source === 'form')<span class="pd-badge">Formulir</span>@endif
+                                @if ($r->notes)<div class="pd-sub" style="white-space:pre-line">{{ $r->notes }}</div>@endif</td>
                             <td>{{ \App\Models\DataRequest::JENIS[$r->type] ?? $r->type }}</td>
                             <td>{{ $r->cafe_name ?: '-' }}@if ($r->cafe_slug)<div class="pd-sub">{{ $r->cafe_slug }}</div>@endif</td>
                             <td style="white-space:nowrap">{{ $r->received_at->format('d M Y') }}</td>
