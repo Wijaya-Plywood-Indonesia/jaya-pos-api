@@ -66,4 +66,10 @@ return [
     */
     'terms_version' => env('JAYA_TERMS_VERSION', '2026-12-05'),
 
+    /*
+    | Pengingat backup manual (unduh database dari hosting dan simpan di tempat terpisah).
+    | Halaman Kesehatan Sistem memberi peringatan bila catatan terakhir lebih tua dari ini (hari).
+    */
+    'backup_warn_days' => (int) env('JAYA_BACKUP_WARN_DAYS', 7),
+
 ];
